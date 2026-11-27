@@ -1,0 +1,1203 @@
+
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import {
+  Building2,
+  Award,
+  Images,
+  LogOut,
+  GraduationCap,
+  MapPin,
+  Plus,
+  Trash2,
+  Upload,
+  Eye,
+  Save,
+  X,
+  LayoutDashboard,
+  ImagePlus,
+  ExternalLink,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
+
+import { cmApi } from "../api/cmApi";
+
+const GALLERY_CATEGORIES = [
+  "Sports",
+  "Arts",
+  "Clubs",
+  "Events",
+  "Campus",
+];
+
+const emptyAchievement = {
+  title: "",
+  value: "",
+  description: "",
+};
+
+const CMDashboard = () => {
+  const navigate = useNavigate();
+
+  // ---------------------------------------
+  // STATES
+  // ---------------------------------------
+
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const [activeSection, setActiveSection] = useState("overview");
+
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
+
+  const [actionError, setActionError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+
+  // About
+  const [about, setAbout] = useState("");
+  const [vision, setVision] = useState("");
+  const [mission, setMission] = useState("");
+
+  // Achievements
+  const [achievements, setAchievements] = useState([]);
+  const [achievementForm, setAchievementForm] =
+    useState(emptyAchievement);
+  const [showAchievementForm, setShowAchievementForm] =
+    useState(false);
+
+  // Gallery
+  const [gallery, setGallery] = useState([]);
+  const [galleryFilter, setGalleryFilter] = useState("All");
+  const [galleryCategory, setGalleryCategory] = useState("Sports");
+
+  // ---------------------------------------
+  // MESSAGE HELPERS
+  // ---------------------------------------
+
+  const clearMessages = () => {
+    setActionError("");
+    setSuccessMessage("");
+  };
+
+  // ---------------------------------------
+  // LOAD DASHBOARD DATA FROM DJANGO
+  // ---------------------------------------
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadDashboard = async () => {
+      try {
+        setLoading(true);
+
+        const [profileData, achievementData, galleryData] =
+          await Promise.all([
+            cmApi.getProfile(),
+            cmApi.getAchievements(),
+            cmApi.getGallery(),
+          ]);
+
+        if (cancelled) return;
+
+        setProfile(profileData);
+
+        setAbout(profileData.college?.about || "");
+        setVision(profileData.college?.vision || "");
+        setMission(profileData.college?.mission || "");
+
+        setAchievements(
+          Array.isArray(achievementData)
+            ? achievementData
+            : []
+        );
+
+        setGallery(
+          (Array.isArray(galleryData) ? galleryData : []).map(
+            (item) => ({
+              id: item.id,
+              title: item.title || "Gallery Image",
+              category: item.category_name || "Campus",
+              preview: item.image,
+              description: item.description || "",
+            })
+          )
+        );
+      } catch (error) {
+        console.error("Dashboard loading error:", error);
+
+        if (cancelled) return;
+
+        cmApi.logout();
+        navigate("/cm/login", { replace: true });
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadDashboard();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
+
+  // ---------------------------------------
+  // LOGOUT
+  // ---------------------------------------
+
+  const handleLogout = () => {
+    cmApi.logout();
+    navigate("/cm/login", { replace: true });
+  };
+
+  // ---------------------------------------
+  // SAVE ABOUT, VISION AND MISSION
+  // ---------------------------------------
+
+  const handleSaveAbout = async (e) => {
+    e.preventDefault();
+
+    try {
+      setSaving(true);
+      clearMessages();
+
+      const response = await cmApi.updateCollege({
+        about,
+        vision,
+        mission,
+      });
+
+      if (response.college) {
+        setProfile((previous) => ({
+          ...previous,
+          college: {
+            ...previous.college,
+            ...response.college,
+          },
+        }));
+      }
+
+      setSuccessMessage(
+        "College information saved successfully."
+      );
+    } catch (error) {
+      console.error("About save error:", error);
+      setActionError(error.message || "Unable to save college information.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---------------------------------------
+  // ADD ACHIEVEMENT
+  // ---------------------------------------
+
+  const handleAddAchievement = async (e) => {
+    e.preventDefault();
+
+    if (
+      !achievementForm.title.trim() ||
+      !achievementForm.value.trim()
+    ) {
+      setActionError("Achievement title and value are required.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      clearMessages();
+
+      const savedAchievement = await cmApi.createAchievement({
+        title: achievementForm.title.trim(),
+        value: achievementForm.value.trim(),
+        description: achievementForm.description.trim(),
+      });
+
+      setAchievements((previous) => [
+        ...previous,
+        savedAchievement,
+      ]);
+
+      setAchievementForm(emptyAchievement);
+      setShowAchievementForm(false);
+
+      setSuccessMessage(
+        "Achievement saved successfully."
+      );
+    } catch (error) {
+      console.error("Achievement save error:", error);
+      setActionError(error.message || "Unable to save achievement.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---------------------------------------
+  // DELETE ACHIEVEMENT
+  // ---------------------------------------
+
+  const handleDeleteAchievement = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this achievement?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeletingId(id);
+      clearMessages();
+
+      await cmApi.deleteAchievement(id);
+
+      setAchievements((previous) =>
+        previous.filter((item) => item.id !== id)
+      );
+
+      setSuccessMessage(
+        "Achievement deleted successfully."
+      );
+    } catch (error) {
+      console.error("Achievement delete error:", error);
+      setActionError(error.message || "Unable to delete achievement.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  // ---------------------------------------
+  // UPLOAD GALLERY IMAGES
+  // ---------------------------------------
+
+  const handleGalleryUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+
+    if (!files.length) return;
+
+    try {
+      setSaving(true);
+      clearMessages();
+
+      const uploadedImages = [];
+      const failedFiles = [];
+
+      for (const file of files) {
+        const formData = new FormData();
+
+        formData.append("image", file);
+        formData.append("title", file.name);
+        formData.append("category", galleryCategory);
+
+        try {
+          const savedImage = await cmApi.uploadGalleryImage(formData);
+
+          uploadedImages.push({
+            id: savedImage.id,
+            title: savedImage.title,
+            category: savedImage.category_name || galleryCategory,
+            preview: savedImage.image,
+            description: savedImage.description || "",
+          });
+        } catch (error) {
+          failedFiles.push(`${file.name}: ${error.message}`);
+        }
+      }
+
+      if (uploadedImages.length) {
+        setGallery((previous) => [
+          ...previous,
+          ...uploadedImages,
+        ]);
+      }
+
+      if (failedFiles.length) {
+        setActionError(
+          `Some images could not be uploaded:\n${failedFiles.join("\n")}`
+        );
+      }
+
+      if (uploadedImages.length) {
+        setSuccessMessage(
+          `${uploadedImages.length} image(s) uploaded successfully.`
+        );
+      }
+
+      if (!uploadedImages.length && !failedFiles.length) {
+        setActionError("No images were uploaded.");
+      }
+    } catch (error) {
+      console.error("Gallery upload error:", error);
+      setActionError(error.message || "Unable to upload images.");
+    } finally {
+      setSaving(false);
+      e.target.value = "";
+    }
+  };
+
+  // ---------------------------------------
+  // DELETE GALLERY IMAGE
+  // ---------------------------------------
+
+  const handleDeleteImage = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this image?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeletingId(id);
+      clearMessages();
+
+      await cmApi.deleteGalleryImage(id);
+
+      setGallery((previous) =>
+        previous.filter((item) => item.id !== id)
+      );
+
+      setSuccessMessage(
+        "Gallery image deleted successfully."
+      );
+    } catch (error) {
+      console.error("Gallery delete error:", error);
+      setActionError(error.message || "Unable to delete gallery image.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  // ---------------------------------------
+  // FILTER GALLERY
+  // ---------------------------------------
+
+  const filteredGallery = useMemo(() => {
+    if (galleryFilter === "All") return gallery;
+
+    return gallery.filter(
+      (image) => image.category === galleryFilter
+    );
+  }, [gallery, galleryFilter]);
+
+  // ---------------------------------------
+  // SIDEBAR SECTIONS
+  // ---------------------------------------
+
+  const sections = [
+    {
+      id: "overview",
+      label: "Overview",
+      icon: LayoutDashboard,
+    },
+    {
+      id: "about",
+      label: "About Us",
+      icon: Building2,
+    },
+    {
+      id: "achievements",
+      label: "Achievements",
+      icon: Award,
+    },
+    {
+      id: "gallery",
+      label: "Gallery",
+      icon: Images,
+    },
+  ];
+
+  const sectionTitle = {
+    overview: "Dashboard Overview",
+    about: "About Your College",
+    achievements: "College Achievements",
+    gallery: "College Gallery",
+  };
+
+  // ---------------------------------------
+  // LOADING SCREEN
+  // ---------------------------------------
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F5F7FB]">
+        <div className="text-center">
+          <Loader2
+            size={35}
+            className="animate-spin text-[#2D59B2] mx-auto"
+          />
+          <p className="text-slate-500 mt-4 text-sm">
+            Loading college dashboard...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!profile?.college) return null;
+
+  const college = profile.college;
+
+  // ---------------------------------------
+  // MAIN UI
+  // ---------------------------------------
+
+  return (
+    <div className="min-h-screen bg-[#F5F7FB]">
+
+      {/* HEADER */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div className="max-w-[1600px] mx-auto px-5 lg:px-8 h-20 flex items-center justify-between">
+
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-blue-50 text-[#2D59B2] flex items-center justify-center">
+              <GraduationCap size={25} />
+            </div>
+
+            <div>
+              <h2 className="font-bold text-slate-800">
+                College Catalogue
+              </h2>
+              <p className="text-xs text-slate-400">
+                Management Portal
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <a
+              href={`/college/${college.slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="hidden sm:flex items-center gap-2 text-sm font-medium text-[#2D59B2] hover:underline"
+            >
+              <Eye size={17} />
+              View Website
+              <ExternalLink size={14} />
+            </a>
+
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 transition text-sm font-medium"
+            >
+              <LogOut size={17} />
+              <span className="hidden sm:block">
+                Logout
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-[1600px] mx-auto flex flex-col lg:flex-row">
+
+        {/* SIDEBAR */}
+        <aside className="lg:w-64 shrink-0 bg-white lg:min-h-[calc(100vh-80px)] border-b lg:border-b-0 lg:border-r border-slate-200 p-4 lg:p-5">
+
+          <div className="flex items-center gap-3 p-3 mb-5">
+            <div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center overflow-hidden">
+              {college.logo ? (
+                <img
+                  src={college.logo}
+                  alt={college.name}
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <Building2 className="text-slate-400" />
+              )}
+            </div>
+
+            <div className="min-w-0">
+              <p className="font-bold text-slate-800 truncate">
+                {college.name}
+              </p>
+              <p className="text-xs text-slate-400 truncate">
+                {college.location || "College Manager"}
+              </p>
+            </div>
+          </div>
+
+          <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 px-3 mb-3">
+            Management
+          </p>
+
+          <nav className="flex lg:flex-col gap-2 overflow-x-auto">
+            {sections.map((section) => {
+              const Icon = section.icon;
+              const active = activeSection === section.id;
+
+              return (
+                <button
+                  key={section.id}
+                  onClick={() => {
+                    clearMessages();
+                    setActiveSection(section.id);
+                  }}
+                  className={`flex shrink-0 items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${
+                    active
+                      ? "bg-[#2D59B2] text-white shadow-lg shadow-blue-900/10"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <Icon size={18} />
+                  {section.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="hidden lg:block mt-10 p-4 rounded-xl bg-blue-50">
+            <GraduationCap
+              className="text-[#2D59B2] mb-3"
+              size={23}
+            />
+
+            <p className="font-semibold text-sm text-slate-800">
+              College Website
+            </p>
+
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+              Keep your college information up to date for prospective students.
+            </p>
+
+            <a
+              href={`/college/${college.slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-semibold text-[#2D59B2] mt-3 inline-block"
+            >
+              Preview Website →
+            </a>
+          </div>
+        </aside>
+
+        {/* MAIN CONTENT */}
+        <main className="flex-1 min-w-0 p-5 sm:p-8 lg:p-10">
+
+          {/* PAGE HEADING */}
+          <div className="mb-8">
+            <p className="text-xs font-bold tracking-widest text-[#2D59B2] uppercase">
+              College Management
+            </p>
+
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 mt-2">
+              {sectionTitle[activeSection]}
+            </h1>
+
+            <p className="text-sm text-slate-500 mt-2">
+              Manage and update the information displayed on your college website.
+            </p>
+          </div>
+
+          {/* SUCCESS MESSAGE */}
+          {successMessage && (
+            <div className="mb-6 flex items-start gap-3 p-4 rounded-xl bg-green-50 border border-green-200 text-green-700">
+              <CheckCircle2 size={19} className="shrink-0 mt-0.5" />
+              <p className="text-sm font-medium">
+                {successMessage}
+              </p>
+            </div>
+          )}
+
+          {/* ERROR MESSAGE */}
+          {actionError && (
+            <div className="mb-6 flex items-start gap-3 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700">
+              <AlertCircle size={19} className="shrink-0 mt-0.5" />
+              <p className="text-sm whitespace-pre-line">
+                {actionError}
+              </p>
+            </div>
+          )}
+
+          {/* =====================================
+              OVERVIEW
+          ===================================== */}
+
+          {activeSection === "overview" && (
+            <div className="space-y-7">
+
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center">
+                      {college.logo ? (
+                        <img
+                          src={college.logo}
+                          alt={college.name}
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <Building2
+                          size={28}
+                          className="text-slate-400"
+                        />
+                      )}
+                    </div>
+
+                    <div>
+                      <h2 className="text-xl font-bold text-slate-800">
+                        {college.name}
+                      </h2>
+
+                      <p className="text-sm text-slate-500 flex items-center gap-1 mt-1">
+                        <MapPin size={14} />
+                        {college.location || "Location not added"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      clearMessages();
+                      setActiveSection("about");
+                    }}
+                    className="px-5 py-2.5 bg-[#2D59B2] text-white rounded-lg text-sm font-semibold hover:bg-[#234990]"
+                  >
+                    Edit College Details
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+
+                {[
+                  {
+                    title: "About Us",
+                    count: about ? "Added" : "Pending",
+                    icon: Building2,
+                    section: "about",
+                  },
+                  {
+                    title: "Achievements",
+                    count: `${achievements.length} Added`,
+                    icon: Award,
+                    section: "achievements",
+                  },
+                  {
+                    title: "Gallery Images",
+                    count: `${gallery.length} Uploaded`,
+                    icon: Images,
+                    section: "gallery",
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+
+                  return (
+                    <button
+                      key={item.section}
+                      onClick={() => {
+                        clearMessages();
+                        setActiveSection(item.section);
+                      }}
+                      className="bg-white text-left border border-slate-200 rounded-2xl p-6 hover:border-[#2D59B2] hover:shadow-md transition"
+                    >
+                      <div className="w-11 h-11 rounded-xl bg-blue-50 text-[#2D59B2] flex items-center justify-center">
+                        <Icon size={21} />
+                      </div>
+
+                      <h3 className="font-bold text-slate-800 mt-5">
+                        {item.title}
+                      </h3>
+
+                      <p className="text-sm text-slate-500 mt-1">
+                        {item.count}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                <h3 className="font-bold text-slate-800">
+                  Content Management
+                </h3>
+
+                <p className="text-sm text-slate-500 mt-1 mb-5">
+                  Select what you want to update.
+                </p>
+
+                {sections.slice(1).map((section) => {
+                  const Icon = section.icon;
+
+                  return (
+                    <button
+                      key={section.id}
+                      onClick={() => {
+                        clearMessages();
+                        setActiveSection(section.id);
+                      }}
+                      className="w-full flex items-center justify-between py-4 border-t border-slate-100 text-left hover:text-[#2D59B2]"
+                    >
+                      <span className="flex items-center gap-3 font-medium text-sm">
+                        <Icon size={19} />
+                        {section.label}
+                      </span>
+
+                      <span className="text-sm">
+                        Manage →
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* =====================================
+              ABOUT US
+          ===================================== */}
+
+          {activeSection === "about" && (
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
+
+              <div className="mb-7">
+                <h2 className="font-bold text-lg text-slate-800">
+                  About Your College
+                </h2>
+
+                <p className="text-sm text-slate-500 mt-1">
+                  Introduce your institution to students and parents.
+                </p>
+              </div>
+
+              <form
+                className="space-y-6"
+                onSubmit={handleSaveAbout}
+              >
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    College Introduction
+                  </label>
+
+                  <textarea
+                    rows={6}
+                    value={about}
+                    onChange={(e) => setAbout(e.target.value)}
+                    placeholder="Write about your college, its history and educational approach..."
+                    className="w-full rounded-xl border border-slate-200 p-4 text-sm outline-none focus:border-[#2D59B2] focus:ring-4 focus:ring-blue-50 resize-y"
+                  />
+
+                  <p className="text-xs text-slate-400 mt-2">
+                    This content will appear in the About section of your public college website.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Vision
+                  </label>
+
+                  <textarea
+                    rows={3}
+                    value={vision}
+                    onChange={(e) => setVision(e.target.value)}
+                    placeholder="Enter your college vision..."
+                    className="w-full rounded-xl border border-slate-200 p-4 text-sm outline-none focus:border-[#2D59B2] focus:ring-4 focus:ring-blue-50 resize-y"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Mission
+                  </label>
+
+                  <textarea
+                    rows={3}
+                    value={mission}
+                    onChange={(e) => setMission(e.target.value)}
+                    placeholder="Enter your college mission..."
+                    className="w-full rounded-xl border border-slate-200 p-4 text-sm outline-none focus:border-[#2D59B2] focus:ring-4 focus:ring-blue-50 resize-y"
+                  />
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="flex items-center gap-2 px-6 py-3 bg-[#2D59B2] text-white rounded-lg font-semibold text-sm hover:bg-[#234990] disabled:opacity-60"
+                  >
+                    {saving ? (
+                      <Loader2 size={17} className="animate-spin" />
+                    ) : (
+                      <Save size={17} />
+                    )}
+
+                    {saving ? "Saving..." : "Save About Information"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* =====================================
+              ACHIEVEMENTS
+          ===================================== */}
+
+          {activeSection === "achievements" && (
+            <div className="space-y-6">
+
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-bold text-lg text-slate-800">
+                    Achievements & Statistics
+                  </h2>
+
+                  <p className="text-sm text-slate-500 mt-1">
+                    Add placement figures, awards and college highlights.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => {
+                    clearMessages();
+                    setShowAchievementForm(true);
+                  }}
+                  className="flex items-center justify-center gap-2 bg-[#2D59B2] text-white px-5 py-3 rounded-lg text-sm font-semibold"
+                >
+                  <Plus size={18} />
+                  Add Achievement
+                </button>
+              </div>
+
+              {/* ADD ACHIEVEMENT FORM */}
+
+              {showAchievementForm && (
+                <form
+                  onSubmit={handleAddAchievement}
+                  className="bg-white border border-blue-200 rounded-2xl p-6 space-y-5"
+                >
+
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-bold text-slate-800">
+                      New Achievement
+                    </h3>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowAchievementForm(false)}
+                      className="text-slate-400 hover:text-slate-700"
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">
+                        Achievement Title
+                      </label>
+
+                      <input
+                        required
+                        value={achievementForm.title}
+                        onChange={(e) =>
+                          setAchievementForm((previous) => ({
+                            ...previous,
+                            title: e.target.value,
+                          }))
+                        }
+                        placeholder="Students Placed"
+                        className="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#2D59B2]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">
+                        Value / Statistic
+                      </label>
+
+                      <input
+                        required
+                        value={achievementForm.value}
+                        onChange={(e) =>
+                          setAchievementForm((previous) => ({
+                            ...previous,
+                            value: e.target.value,
+                          }))
+                        }
+                        placeholder="1000+"
+                        className="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#2D59B2]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold mb-2">
+                      Description
+                    </label>
+
+                    <textarea
+                      rows={3}
+                      value={achievementForm.description}
+                      onChange={(e) =>
+                        setAchievementForm((previous) => ({
+                          ...previous,
+                          description: e.target.value,
+                        }))
+                      }
+                      placeholder="Add a short explanation..."
+                      className="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#2D59B2]"
+                    />
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="flex items-center gap-2 bg-[#2D59B2] text-white px-6 py-3 rounded-lg text-sm font-semibold disabled:opacity-60"
+                    >
+                      {saving ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : (
+                        <Plus size={16} />
+                      )}
+
+                      {saving ? "Saving..." : "Add Achievement"}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* ACHIEVEMENT LIST */}
+
+              {achievements.length === 0 ? (
+                <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center">
+                  <Award
+                    size={36}
+                    className="mx-auto text-slate-300"
+                  />
+
+                  <h3 className="font-bold text-slate-700 mt-4">
+                    No achievements added yet
+                  </h3>
+
+                  <p className="text-sm text-slate-500 mt-2">
+                    Add your first achievement to display it on your college website.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {achievements.map((item) => (
+                    <div
+                      key={item.id}
+                      className="bg-white border border-slate-200 rounded-xl p-6 flex items-start justify-between"
+                    >
+                      <div>
+                        <p className="text-2xl font-bold text-[#2D59B2]">
+                          {item.value}
+                        </p>
+
+                        <h3 className="font-bold mt-2">
+                          {item.title}
+                        </h3>
+
+                        <p className="text-sm text-slate-500 mt-1">
+                          {item.description}
+                        </p>
+                      </div>
+
+                      <button
+                        onClick={() => handleDeleteAchievement(item.id)}
+                        disabled={deletingId === item.id}
+                        className="text-slate-400 hover:text-red-600 p-2 disabled:opacity-50"
+                        aria-label="Delete achievement"
+                      >
+                        {deletingId === item.id ? (
+                          <Loader2 size={18} className="animate-spin" />
+                        ) : (
+                          <Trash2 size={18} />
+                        )}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* =====================================
+              GALLERY
+          ===================================== */}
+
+          {activeSection === "gallery" && (
+            <div className="space-y-6">
+
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7">
+
+                <div className="mb-6">
+                  <h2 className="font-bold text-lg text-slate-800">
+                    College Gallery
+                  </h2>
+
+                  <p className="text-sm text-slate-500 mt-1">
+                    Upload and organize photos from different college activities.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+                  <div>
+                    <label className="block text-sm font-semibold mb-2">
+                      Select Gallery Category
+                    </label>
+
+                    <select
+                      value={galleryCategory}
+                      onChange={(e) => setGalleryCategory(e.target.value)}
+                      className="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-white outline-none focus:border-[#2D59B2]"
+                    >
+                      {GALLERY_CATEGORIES.map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex items-end">
+                    <label
+                      className={`w-full cursor-pointer flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#2D59B2] text-white text-sm font-semibold hover:bg-[#234990] ${
+                        saving ? "opacity-60 pointer-events-none" : ""
+                      }`}
+                    >
+                      {saving ? (
+                        <Loader2 size={18} className="animate-spin" />
+                      ) : (
+                        <Upload size={18} />
+                      )}
+
+                      {saving ? "Uploading..." : "Upload Images"}
+
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        disabled={saving}
+                        className="hidden"
+                        onChange={handleGalleryUpload}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="mt-5 bg-blue-50 rounded-xl p-4 flex gap-3">
+                  <ImagePlus
+                    size={20}
+                    className="text-[#2D59B2] shrink-0"
+                  />
+
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Select a category before uploading. You can upload multiple images at once. Images are saved to the server and will remain available after refreshing the dashboard.
+                  </p>
+                </div>
+              </div>
+
+              {/* GALLERY LIST */}
+
+              <div className="bg-white border border-slate-200 rounded-2xl p-6">
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+
+                  <div>
+                    <h3 className="font-bold text-slate-800">
+                      Uploaded Images
+                    </h3>
+
+                    <p className="text-xs text-slate-500 mt-1">
+                      {gallery.length} saved images
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {["All", ...GALLERY_CATEGORIES].map((category) => (
+                      <button
+                        key={category}
+                        onClick={() => setGalleryFilter(category)}
+                        className={`px-3 py-2 rounded-lg text-xs font-semibold transition ${
+                          galleryFilter === category
+                            ? "bg-[#2D59B2] text-white"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        }`}
+                      >
+                        {category}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {filteredGallery.length === 0 ? (
+                  <div className="border border-dashed border-slate-300 rounded-xl py-16 text-center">
+                    <Images
+                      size={38}
+                      className="mx-auto text-slate-300"
+                    />
+
+                    <h3 className="font-bold text-slate-700 mt-4">
+                      No images in this category
+                    </h3>
+
+                    <p className="text-sm text-slate-500 mt-2">
+                      Upload images to start building your gallery.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+
+                    {filteredGallery.map((image) => (
+                      <div
+                        key={image.id}
+                        className="relative group rounded-xl overflow-hidden bg-slate-100 aspect-square"
+                      >
+                        <img
+                          src={image.preview}
+                          alt={image.title}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+
+                          <p className="text-white text-xs font-semibold truncate">
+                            {image.title}
+                          </p>
+
+                          <p className="text-white/75 text-[11px] mt-1">
+                            {image.category}
+                          </p>
+
+                          <button
+                            onClick={() => handleDeleteImage(image.id)}
+                            disabled={deletingId === image.id}
+                            className="absolute top-2 right-2 bg-white text-red-600 p-2 rounded-lg shadow disabled:opacity-50"
+                            aria-label="Delete image"
+                          >
+                            {deletingId === image.id ? (
+                              <Loader2
+                                size={15}
+                                className="animate-spin"
+                              />
+                            ) : (
+                              <Trash2 size={15} />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+};
+
+export default CMDashboard;

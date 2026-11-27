@@ -1,0 +1,576 @@
+
+import React, { useEffect, useMemo, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import {
+  GraduationCap,
+  MapPin,
+  ArrowRight,
+  Building2,
+  BookOpen,
+  Trophy,
+  Image as ImageIcon,
+  Target,
+  Eye,
+  ChevronRight,
+} from "lucide-react";
+
+import { collegeDemoData } from "../data/collegeData";
+
+const API_BASE = "http://127.0.0.1:8000/api";
+
+const GALLERY_FILTERS = [
+  "All",
+  "Sports",
+  "Arts",
+  "Clubs",
+  "Events",
+  "Campus",
+];
+
+// Normalize different possible backend gallery response formats.
+const normalizeGalleryItem = (item) => ({
+  ...item,
+  image: item.image || item.image_url || "",
+  category:
+    item.category_name ||
+    item.category?.name ||
+    item.category ||
+    "Campus",
+  title: item.title || "Campus Life",
+});
+
+const mergeCollegeData = (demoData, realData) => {
+  const merged = {
+    ...(demoData || {}),
+    ...(realData || {}),
+  };
+
+  // Preserve demo arrays if the API hasn't returned actual records.
+  ["achievements", "courses", "gallery"].forEach((key) => {
+    if (!Array.isArray(realData?.[key]) || realData[key].length === 0) {
+      merged[key] = demoData?.[key] || [];
+    }
+  });
+
+  merged.gallery = (merged.gallery || []).map(normalizeGalleryItem);
+
+  return merged;
+};
+
+function SectionHeading({ eyebrow, title, description }) {
+  return (
+    <div className="max-w-2xl mb-12">
+      <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#2D59B2]">
+        {eyebrow}
+      </p>
+
+      <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mt-3">
+        {title}
+      </h2>
+
+      {description && (
+        <p className="text-slate-500 leading-7 mt-4">
+          {description}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function CollegePage() {
+  const { slug } = useParams();
+
+  const demoData = collegeDemoData[slug];
+
+  const [college, setCollege] = useState(demoData || null);
+  const [loading, setLoading] = useState(true);
+  const [activeCategory, setActiveCategory] = useState("All");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadCollege = async () => {
+      setCollege(demoData || null);
+      setLoading(true);
+
+      try {
+        const response = await fetch(
+          `${API_BASE}/public/colleges/${slug}/`
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to load college information.");
+        }
+
+        const realData = await response.json();
+
+        if (!cancelled) {
+          setCollege(mergeCollegeData(demoData, realData));
+        }
+      } catch (error) {
+        console.error("College loading error:", error);
+
+        if (!cancelled) {
+          setCollege(demoData || null);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadCollege();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const achievements = college?.achievements || [];
+  const courses = college?.courses || [];
+  const gallery = college?.gallery || [];
+
+  const filteredGallery = useMemo(() => {
+    if (activeCategory === "All") {
+      return gallery;
+    }
+
+    return gallery.filter(
+      (item) =>
+        item.category?.toLowerCase() === activeCategory.toLowerCase()
+    );
+  }, [gallery, activeCategory]);
+
+  if (loading && !college) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-4 border-[#2D59B2] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="mt-4 text-slate-500">Loading college website...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!college) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 px-5 text-center">
+        <Building2 size={52} className="text-slate-400 mb-5" />
+
+        <h1 className="text-3xl font-bold text-slate-800">
+          College Not Found
+        </h1>
+
+        <p className="text-slate-500 mt-3">
+          We couldn't find a college with this address.
+        </p>
+
+        <Link
+          to="/"
+          className="mt-7 bg-[#2D59B2] text-white px-6 py-3 rounded-lg"
+        >
+          Go Home
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-white text-slate-800">
+
+      {/* NAVBAR */}
+      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-100">
+        <div className="max-w-7xl mx-auto px-5 lg:px-8 h-[82px] flex items-center justify-between">
+
+          <a href="#home" className="flex items-center gap-3 min-w-0">
+            {college.logo ? (
+              <img
+                src={college.logo}
+                alt={college.name}
+                className="w-12 h-12 object-contain shrink-0"
+              />
+            ) : (
+              <GraduationCap
+                size={34}
+                className="text-[#2D59B2] shrink-0"
+              />
+            )}
+
+            <div className="min-w-0">
+              <h2 className="font-bold text-base sm:text-lg text-slate-900 truncate">
+                {college.name}
+              </h2>
+
+              <p className="text-xs text-slate-500">
+                College Catalogue
+              </p>
+            </div>
+          </a>
+
+          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-600">
+            {[
+              ["Home", "#home"],
+              ["About", "#about"],
+              ["Courses", "#courses"],
+              ["Achievements", "#achievements"],
+              ["Gallery", "#gallery"],
+            ].map(([label, href]) => (
+              <a
+                key={label}
+                href={href}
+                className="hover:text-[#2D59B2] transition"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+
+          <a
+            href="#courses"
+            className="hidden sm:inline-flex items-center gap-2 bg-[#2D59B2] text-white px-5 py-3 rounded-lg text-sm font-semibold hover:bg-[#234990] transition"
+          >
+            Explore Courses
+            <ArrowRight size={16} />
+          </a>
+        </div>
+      </header>
+
+      {/* HERO */}
+      <section
+        id="home"
+        className="relative overflow-hidden bg-gradient-to-br from-[#edf3ff] via-white to-[#f9f0f7]"
+      >
+        <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-blue-200/30 blur-3xl" />
+        <div className="absolute -bottom-40 -left-20 w-96 h-96 rounded-full bg-pink-200/20 blur-3xl" />
+
+        <div className="relative max-w-7xl mx-auto px-5 lg:px-8 py-24 lg:py-32">
+          <div className="max-w-4xl">
+
+            <div className="inline-flex items-center gap-2 bg-white border border-blue-100 rounded-full px-4 py-2 text-sm font-semibold text-[#2D59B2]">
+              <GraduationCap size={17} />
+              Welcome to {college.name}
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold leading-[1.12] tracking-tight text-slate-900 mt-7">
+              {college.heroTitle ||
+                `Shape Your Future With ${college.name}`}
+            </h1>
+
+            <p className="text-lg sm:text-xl text-slate-600 leading-8 mt-7 max-w-2xl">
+              {college.heroDescription ||
+                college.about ||
+                "Discover academic opportunities, campus experiences and a community that helps you grow."}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-4 mt-9">
+              <a
+                href="#courses"
+                className="inline-flex items-center gap-3 bg-[#2D59B2] text-white px-7 py-4 rounded-lg font-semibold hover:bg-[#234990] transition shadow-lg shadow-blue-900/10"
+              >
+                Explore Programmes
+                <ArrowRight size={18} />
+              </a>
+
+              <a
+                href="#about"
+                className="inline-flex items-center gap-2 border border-slate-300 bg-white/70 px-7 py-4 rounded-lg font-semibold text-slate-700 hover:border-[#2D59B2] transition"
+              >
+                Discover College
+                <ChevronRight size={18} />
+              </a>
+            </div>
+
+            <p className="flex items-center gap-2 text-sm text-slate-500 mt-8">
+              <MapPin size={17} className="text-[#2D59B2]" />
+              {college.location || "Location not available"}
+            </p>
+
+          </div>
+        </div>
+      </section>
+
+      {/* ABOUT */}
+      <section id="about" className="py-20 lg:py-28">
+        <div className="max-w-7xl mx-auto px-5 lg:px-8">
+
+          <SectionHeading
+            eyebrow="Get to know us"
+            title={`Discover ${college.name}`}
+            description="Learn about our institution, our values and the opportunities we provide."
+          />
+
+          <div className="grid lg:grid-cols-2 gap-12 lg:gap-20">
+
+            <div>
+              <p className="text-slate-600 leading-8 text-lg whitespace-pre-line">
+                {college.about ||
+                  "College information will be updated soon."}
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-5">
+
+              <div className="bg-[#f3f6ff] rounded-2xl p-7">
+                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-[#2D59B2]">
+                  <Eye size={25} />
+                </div>
+
+                <h3 className="font-bold text-xl mt-5">Our Vision</h3>
+
+                <p className="text-sm text-slate-600 leading-7 mt-3 whitespace-pre-line">
+                  {college.vision ||
+                    "Our vision will be updated soon."}
+                </p>
+              </div>
+
+              <div className="bg-[#fff4f8] rounded-2xl p-7">
+                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-[#e9028c]">
+                  <Target size={25} />
+                </div>
+
+                <h3 className="font-bold text-xl mt-5">Our Mission</h3>
+
+                <p className="text-sm text-slate-600 leading-7 mt-3 whitespace-pre-line">
+                  {college.mission ||
+                    "Our mission will be updated soon."}
+                </p>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ACHIEVEMENTS */}
+      {achievements.length > 0 && (
+        <section
+          id="achievements"
+          className="py-20 bg-slate-50"
+        >
+          <div className="max-w-7xl mx-auto px-5 lg:px-8">
+
+            <SectionHeading
+              eyebrow="Our accomplishments"
+              title="Achievements That Inspire"
+              description="A reflection of our institution's progress, achievements and commitment to excellence."
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {achievements.map((item, index) => (
+                <div
+                  key={item.id || index}
+                  className="bg-white border border-slate-100 rounded-2xl p-7 hover:shadow-xl hover:-translate-y-1 transition duration-300"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center">
+                    <Trophy className="text-[#2D59B2]" size={24} />
+                  </div>
+
+                  <p className="text-4xl font-bold text-[#2D59B2] mt-7">
+                    {item.value}
+                  </p>
+
+                  <h3 className="font-bold text-lg mt-3">
+                    {item.title}
+                  </h3>
+
+                  <p className="text-sm text-slate-500 leading-6 mt-2">
+                    {item.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+          </div>
+        </section>
+      )}
+
+      {/* COURSES */}
+      {courses.length > 0 && (
+        <section id="courses" className="py-20 lg:py-28">
+          <div className="max-w-7xl mx-auto px-5 lg:px-8">
+
+            <SectionHeading
+              eyebrow="Academic opportunities"
+              title="Explore Our Programmes"
+              description={`Discover the academic programmes offered by ${college.name}.`}
+            />
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {courses.map((course, index) => (
+                <div
+                  key={course.id || index}
+                  className="group border border-slate-200 rounded-2xl p-7 hover:border-[#2D59B2] hover:shadow-xl transition duration-300"
+                >
+                  <div className="w-14 h-14 bg-blue-50 rounded-xl flex items-center justify-center group-hover:bg-[#2D59B2] transition">
+                    <BookOpen
+                      size={27}
+                      className="text-[#2D59B2] group-hover:text-white transition"
+                    />
+                  </div>
+
+                  <h3 className="text-xl font-bold mt-6">
+                    {course.name || course.title}
+                  </h3>
+
+                  <p className="text-sm text-slate-500 mt-2">
+                    {course.level || course.description || "Academic Programme"}
+                  </p>
+
+                  {course.duration && (
+                    <p className="text-sm text-slate-500 mt-3">
+                      Duration: {course.duration}
+                    </p>
+                  )}
+
+                  <div className="flex items-center gap-2 text-[#2D59B2] font-semibold text-sm mt-6">
+                    Programme Details
+                    <ArrowRight size={16} />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+          </div>
+        </section>
+      )}
+
+      {/* GALLERY */}
+      {gallery.length > 0 && (
+        <section id="gallery" className="py-20 lg:py-28 bg-slate-50">
+          <div className="max-w-7xl mx-auto px-5 lg:px-8">
+
+            <SectionHeading
+              eyebrow="Life on campus"
+              title="Campus Life & Gallery"
+              description="Explore the activities, celebrations, achievements and experiences that make our campus special."
+            />
+
+            {/* FILTERS */}
+            <div className="flex gap-3 overflow-x-auto pb-3 mb-9">
+              {GALLERY_FILTERS.map((category) => (
+                <button
+                  key={category}
+                  onClick={() => setActiveCategory(category)}
+                  className={`shrink-0 px-5 py-2.5 rounded-full text-sm font-semibold transition ${
+                    activeCategory === category
+                      ? "bg-[#2D59B2] text-white shadow-md"
+                      : "bg-white text-slate-600 border border-slate-200 hover:border-[#2D59B2] hover:text-[#2D59B2]"
+                  }`}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+
+            {/* COLLAGE */}
+            {filteredGallery.length > 0 ? (
+              <div className="grid grid-cols-2 lg:grid-cols-4 auto-rows-[180px] sm:auto-rows-[220px] gap-3 sm:gap-5">
+
+                {filteredGallery.map((item, index) => {
+                  const large = index % 7 === 0;
+
+                  return (
+                    <div
+                      key={item.id || index}
+                      className={`group relative overflow-hidden rounded-2xl bg-slate-200 ${
+                        large ? "col-span-2 row-span-2" : ""
+                      }`}
+                    >
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-slate-400">
+                          <ImageIcon size={36} />
+                        </div>
+                      )}
+
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-90" />
+
+                      <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 text-white">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+                          {item.category}
+                        </p>
+
+                        <h3 className="font-bold mt-1">
+                          {item.title}
+                        </h3>
+                      </div>
+                    </div>
+                  );
+                })}
+
+              </div>
+            ) : (
+              <div className="bg-white border border-slate-200 rounded-2xl py-16 text-center">
+                <ImageIcon size={42} className="mx-auto text-slate-300" />
+
+                <h3 className="font-bold text-lg mt-4">
+                  No {activeCategory} images yet
+                </h3>
+
+                <p className="text-sm text-slate-500 mt-2">
+                  Images in this category will appear here when uploaded.
+                </p>
+              </div>
+            )}
+
+          </div>
+        </section>
+      )}
+
+      {/* FOOTER */}
+      <footer className="bg-[#14213d] text-white">
+        <div className="max-w-7xl mx-auto px-5 lg:px-8 py-14">
+
+          <div className="grid md:grid-cols-2 gap-10">
+
+            <div>
+              <div className="flex items-center gap-3">
+                {college.logo && (
+                  <img
+                    src={college.logo}
+                    alt={college.name}
+                    className="w-12 h-12 object-contain bg-white rounded-lg p-1"
+                  />
+                )}
+
+                <h2 className="text-xl font-bold">
+                  {college.name}
+                </h2>
+              </div>
+
+              <p className="text-slate-300 leading-7 mt-5 max-w-md">
+                Discover academic opportunities, campus life and the experiences that shape your future.
+              </p>
+            </div>
+
+            <div className="md:text-right">
+              <h3 className="font-bold text-lg">Explore</h3>
+
+              <div className="flex flex-col md:items-end gap-3 mt-5 text-sm text-slate-300">
+                <a href="#about" className="hover:text-white">About Us</a>
+                <a href="#courses" className="hover:text-white">Courses</a>
+                <a href="#achievements" className="hover:text-white">Achievements</a>
+                <a href="#gallery" className="hover:text-white">Gallery</a>
+              </div>
+            </div>
+
+          </div>
+
+          <div className="border-t border-white/10 mt-12 pt-6 text-sm text-slate-400 flex flex-col sm:flex-row justify-between gap-3">
+            <p>© {new Date().getFullYear()} {college.name}. All rights reserved.</p>
+            <p>Powered by College Catalogue</p>
+          </div>
+
+        </div>
+      </footer>
+
+    </div>
+  );
+}

@@ -14,6 +14,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework.authtoken",
 
     "corsheaders",
     "rest_framework",
@@ -92,6 +93,8 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
+
+COLLEGE_FRONTEND_URL = "http://localhost:5173"
 
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
