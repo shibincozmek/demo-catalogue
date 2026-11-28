@@ -32,7 +32,19 @@ from .serializers import (
 
 
 # --------------------------------------------------
-# HELPER: GET THE LOGGED-IN CM'S COLLEGE
+# GALLERY CATEGORY CONFIGURATION
+# --------------------------------------------------
+
+ALLOWED_GALLERY_CATEGORIES = [
+    "Sports",
+    "Events",
+    "Campus",
+    "Arts",
+]
+
+
+# --------------------------------------------------
+# HELPERS
 # --------------------------------------------------
 
 def get_manager_college(request):
@@ -40,6 +52,63 @@ def get_manager_college(request):
         return request.user.college_manager_profile.college
     except AttributeError:
         return None
+
+
+def get_manager_college_for_user(user):
+    try:
+        return user.college_manager_profile.college
+    except AttributeError:
+        return None
+
+
+def college_data(request, college):
+    logo = None
+
+    if college.logo:
+        logo = request.build_absolute_uri(college.logo.url)
+
+    return {
+        "id": college.id,
+        "name": college.name,
+        "slug": college.slug,
+        "logo": logo,
+        "location": college.location,
+        "about": college.about,
+        "vision": college.vision,
+        "mission": college.mission,
+        "public_url": college.public_url_path,
+    }
+
+
+def valid_gallery_categories(college):
+    """
+    Return only the four permitted categories.
+    Numeric category names and slugs are never returned.
+    """
+
+    return (
+        GalleryCategory.objects
+        .filter(
+            college=college,
+            is_active=True,
+            name__in=ALLOWED_GALLERY_CATEGORIES,
+        )
+        .order_by("display_order", "name")
+    )
+
+
+def get_gallery_category_by_id(college, category_id):
+    """
+    Find an existing category using its database ID.
+    The category must belong to the logged-in CM's college.
+    """
+
+    return GalleryCategory.objects.filter(
+        id=category_id,
+        college=college,
+        is_active=True,
+        name__in=ALLOWED_GALLERY_CATEGORIES,
+    ).first()
 
 
 # --------------------------------------------------
@@ -137,32 +206,6 @@ def cm_login(request):
     )
 
 
-def get_manager_college_for_user(user):
-    try:
-        return user.college_manager_profile.college
-    except AttributeError:
-        return None
-
-
-def college_data(request, college):
-    logo = None
-
-    if college.logo:
-        logo = request.build_absolute_uri(college.logo.url)
-
-    return {
-        "id": college.id,
-        "name": college.name,
-        "slug": college.slug,
-        "logo": logo,
-        "location": college.location,
-        "about": college.about,
-        "vision": college.vision,
-        "mission": college.mission,
-        "public_url": college.public_url_path,
-    }
-
-
 # --------------------------------------------------
 # CM PROFILE
 # GET /api/cm/me/
@@ -230,7 +273,10 @@ def cm_college(request):
             }
         )
 
-    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    return Response(
+        serializer.errors,
+        status=status.HTTP_400_BAD_REQUEST,
+    )
 
 
 # --------------------------------------------------
@@ -257,7 +303,10 @@ def cm_achievements(request):
         )
 
         return Response(
-            AchievementSerializer(achievements, many=True).data
+            AchievementSerializer(
+                achievements,
+                many=True,
+            ).data
         )
 
     serializer = AchievementSerializer(data=request.data)
@@ -270,7 +319,10 @@ def cm_achievements(request):
             status=status.HTTP_201_CREATED,
         )
 
-    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    return Response(
+        serializer.errors,
+        status=status.HTTP_400_BAD_REQUEST,
+    )
 
 
 # --------------------------------------------------
@@ -323,37 +375,69 @@ def cm_gallery_categories(request):
             status=status.HTTP_403_FORBIDDEN,
         )
 
+    # GET: Return the four existing categories.
     if request.method == "GET":
-        categories = GalleryCategory.objects.filter(
-            college=college,
-            is_active=True,
+        categories = valid_gallery_categories(college)
+
+        serializer = GalleryCategorySerializer(
+            categories,
+            many=True,
         )
 
-        return Response(
-            GalleryCategorySerializer(categories, many=True).data
-        )
+        return Response(serializer.data)
 
+    # POST: Allow only the four configured category names.
     name = str(request.data.get("name", "")).strip()
 
-    if not name:
+    matching_category = next(
+        (
+            category_name
+            for category_name in ALLOWED_GALLERY_CATEGORIES
+            if category_name.lower() == name.lower()
+        ),
+        None,
+    )
+
+    if not matching_category:
         return Response(
-            {"message": "Category name is required."},
+            {
+                "message": (
+                    "Only Sports, Events, Campus and Arts "
+                    "categories are allowed."
+                )
+            },
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    category_slug = slugify(name)
+    category_slug = slugify(matching_category)
 
     category, created = GalleryCategory.objects.get_or_create(
         college=college,
         slug=category_slug,
-        defaults={"name": name},
+        defaults={
+            "name": matching_category,
+            "is_active": True,
+        },
     )
 
-    serializer = GalleryCategorySerializer(category)
+    if not category.is_active:
+        category.is_active = True
+        category.save(update_fields=["is_active"])
 
     return Response(
-        serializer.data,
-        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        {
+            "message": (
+                "Category created successfully."
+                if created
+                else "Category already exists."
+            ),
+            "category": GalleryCategorySerializer(category).data,
+        },
+        status=(
+            status.HTTP_201_CREATED
+            if created
+            else status.HTTP_200_OK
+        ),
     )
 
 
@@ -375,58 +459,106 @@ def cm_gallery(request):
             status=status.HTTP_403_FORBIDDEN,
         )
 
-    if request.method == "GET":
-        images = GalleryItem.objects.filter(
-            college=college,
-            is_active=True,
-        ).select_related("category")
+    # ----------------------------------------------
+    # GET: FETCH GALLERY IMAGES
+    # ----------------------------------------------
 
-        return Response(
-            GalleryItemSerializer(
-                images,
-                many=True,
-                context={"request": request},
-            ).data
+    if request.method == "GET":
+
+        images = (
+            GalleryItem.objects
+            .filter(
+                college=college,
+                is_active=True,
+                category__is_active=True,
+                category__name__in=ALLOWED_GALLERY_CATEGORIES,
+            )
+            .select_related("category")
+            .order_by("display_order", "-created_at")
         )
 
+        serializer = GalleryItemSerializer(
+            images,
+            many=True,
+            context={"request": request},
+        )
+
+        return Response(serializer.data)
+
+    # ----------------------------------------------
+    # POST: UPLOAD IMAGE
+    # ----------------------------------------------
+
     image_file = request.FILES.get("image")
-    category_name = str(request.data.get("category", "")).strip()
-    title = str(request.data.get("title", "")).strip()
-    description = str(request.data.get("description", "")).strip()
+    category_id = request.data.get("category")
+
+    title = str(
+        request.data.get("title", "")
+    ).strip()
+
+    description = str(
+        request.data.get("description", "")
+    ).strip()
 
     if not image_file:
         return Response(
-            {"message": "Please select an image."},
+            {"image": ["Please select an image."]},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    if not category_name:
+    if not category_id:
         return Response(
-            {"message": "Gallery category is required."},
+            {"category": ["Please select a category."]},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    category_slug = slugify(category_name)
+    # Convert the selected category value to its ID.
+    try:
+        category_id = int(category_id)
+    except (TypeError, ValueError):
+        return Response(
+            {"category": ["Invalid category selection."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
-    category, _ = GalleryCategory.objects.get_or_create(
-        college=college,
-        slug=category_slug,
-        defaults={"name": category_name},
+    # Retrieve the existing category.
+    # No category is created during image upload.
+    category = get_gallery_category_by_id(
+        college,
+        category_id,
     )
 
-    image = GalleryItem.objects.create(
+    if not category:
+        return Response(
+            {
+                "category": [
+                    "Please select an existing category: "
+                    "Sports, Events, Campus or Arts."
+                ]
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    # Save the image under the selected category.
+    gallery_image = GalleryItem.objects.create(
         college=college,
         category=category,
-        title=title or image_file.name,
+        title=title,
         description=description,
         image=image_file,
+        is_active=True,
+    )
+
+    serializer = GalleryItemSerializer(
+        gallery_image,
+        context={"request": request},
     )
 
     return Response(
-        GalleryItemSerializer(
-            image,
-            context={"request": request},
-        ).data,
+        {
+            "message": "Gallery image uploaded successfully.",
+            "gallery": serializer.data,
+        },
         status=status.HTTP_201_CREATED,
     )
 

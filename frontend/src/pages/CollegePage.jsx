@@ -1,6 +1,13 @@
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
 import { useParams, Link } from "react-router-dom";
+
 import {
   GraduationCap,
   MapPin,
@@ -18,9 +25,9 @@ import { collegeDemoData } from "../data/collegeData";
 
 const API_BASE = "http://127.0.0.1:8000/api";
 
-/* ------------------------------------------------------------------ */
-/* GALLERY CONFIGURATION                                               */
-/* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------
+   GALLERY CONFIGURATION
+------------------------------------------------------------------ */
 
 const HOLD_MS = 4000;
 const TRANSITION_MS = 800;
@@ -32,7 +39,9 @@ const FEATURE_TILE =
   "col-span-2 row-span-2 col-start-2 row-start-2 md:col-start-3";
 
 const tileClass = (slot, slots) => {
-  if (slots === 1) return "col-span-4 md:col-span-6 aspect-[16/8]";
+  if (slots === 1) {
+    return "col-span-4 md:col-span-6 aspect-[16/8]";
+  }
 
   if (slot === 0) return FEATURE_TILE;
 
@@ -68,30 +77,18 @@ const COLLAGE_CSS = `
   }
 
   @keyframes cg-slide-in {
-    from {
-      transform: translate3d(100%, 0, 0);
-    }
-    to {
-      transform: translate3d(0, 0, 0);
-    }
+    from { transform: translate3d(100%, 0, 0); }
+    to { transform: translate3d(0, 0, 0); }
   }
 
   @keyframes cg-slide-out {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(-100%, 0, 0);
-    }
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-100%, 0, 0); }
   }
 
   @keyframes cg-fade {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 
   @keyframes cg-pop {
@@ -106,56 +103,239 @@ const COLLAGE_CSS = `
   }
 `;
 
-/* ------------------------------------------------------------------ */
-/* HELPERS                                                             */
-/* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------
+   API HELPERS
+------------------------------------------------------------------ */
 
 const getList = (response) => {
   if (Array.isArray(response)) return response;
 
-  if (Array.isArray(response?.results)) return response.results;
+  if (Array.isArray(response?.results)) {
+    return response.results;
+  }
 
-  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.data)) {
+    return response.data;
+  }
+
+  if (Array.isArray(response?.data?.results)) {
+    return response.data.results;
+  }
+
+  if (Array.isArray(response?.data?.data)) {
+    return response.data.data;
+  }
 
   return [];
 };
 
-const normalizeGalleryItem = (item) => ({
-  ...item,
-
-  image: item.image || item.image_url || "",
-
-  category:
-    item.category_name ||
-    item.category?.name ||
-    (typeof item.category === "string" ? item.category : "") ||
-    "Campus",
-
-  categoryId:
-    item.category_id ||
-    (typeof item.category === "number" ? item.category : null) ||
-    item.category?.id ||
-    null,
-
-  categorySlug:
-    item.category_slug ||
-    item.category?.slug ||
-    "",
-
-  title: item.title || "Campus Life",
-
-  description: item.description || "",
-});
-
-const normalizeCategory = (category) => ({
-  id: category.id,
-  name: category.name,
-  slug: category.slug || String(category.name || "")
+const normalizeText = (value) => {
+  return String(value ?? "")
+    .trim()
     .toLowerCase()
-    .replace(/\s+/g, "-"),
-});
+    .replace(/[_\s]+/g, "-")
+    .replace(/-+/g, "-");
+};
 
-const mergeCollegeData = (demoData, realData) => {
+const isValidCategoryName = (name) => {
+  const value = String(name ?? "").trim();
+
+  return value.length > 0 && !/^\d+$/.test(value);
+};
+
+/* ------------------------------------------------------------------
+   NORMALIZE API CATEGORY
+------------------------------------------------------------------ */
+
+const normalizeCategory = (category) => {
+  if (!category || typeof category !== "object") {
+    return null;
+  }
+
+  const name = String(
+    category.name || category.category_name || ""
+  ).trim();
+
+  // Prevent numeric categories such as "2" and "3".
+  if (!isValidCategoryName(name)) {
+    return null;
+  }
+
+  const id =
+    category.id ??
+    category.pk ??
+    category.category_id;
+
+  const slug =
+    category.slug ||
+    category.category_slug ||
+    normalizeText(name);
+
+  return {
+    id: id !== undefined && id !== null
+      ? String(id)
+      : "",
+
+    name,
+
+    slug: normalizeText(slug),
+  };
+};
+
+/* ------------------------------------------------------------------
+   GET CATEGORY INFORMATION FROM GALLERY ITEM
+------------------------------------------------------------------ */
+
+const getGalleryCategoryId = (item) => {
+  const category = item?.category;
+
+  const possibleId =
+    item?.category_id ??
+    item?.categoryId ??
+    item?.category?.id ??
+    item?.category?.pk ??
+    item?.category_detail?.id ??
+    item?.category_detail?.pk ??
+    (
+      typeof category === "number" ||
+      (
+        typeof category === "string" &&
+        /^\d+$/.test(category)
+      )
+        ? category
+        : null
+    );
+
+  return possibleId !== undefined && possibleId !== null
+    ? String(possibleId)
+    : "";
+};
+
+const getGalleryCategoryName = (item) => {
+  const category = item?.category;
+
+  return String(
+    item?.category_name ||
+    item?.category_detail?.name ||
+    (
+      category && typeof category === "object"
+        ? category.name || category.category_name
+        : ""
+    ) ||
+    (
+      typeof category === "string" &&
+      !/^\d+$/.test(category)
+        ? category
+        : ""
+    ) ||
+    ""
+  ).trim();
+};
+
+const getGalleryCategorySlug = (item) => {
+  const category = item?.category;
+
+  return normalizeText(
+    item?.category_slug ||
+    item?.category_detail?.slug ||
+    (
+      category && typeof category === "object"
+        ? category.slug
+        : ""
+    )
+  );
+};
+
+/* ------------------------------------------------------------------
+   NORMALIZE GALLERY IMAGE
+
+   Expected Django API fields:
+
+   {
+     id: 22,
+     title: "images (8).jpeg",
+     image: "...",
+     description: "College Diwali",
+     category: 3,
+     category_name: "Events",
+     category_slug: "events"
+   }
+------------------------------------------------------------------ */
+
+const normalizeGalleryItem = (
+  item,
+  categoryMap = new Map(),
+  categories = []
+) => {
+  const categoryId = getGalleryCategoryId(item);
+
+  const categoryNameFromApi =
+    getGalleryCategoryName(item);
+
+  const categorySlugFromApi =
+    getGalleryCategorySlug(item);
+
+  // First match using the database ID.
+  let matchedCategory = categoryId
+    ? categoryMap.get(categoryId)
+    : null;
+
+  // Fallback to category name.
+  if (!matchedCategory && categoryNameFromApi) {
+    matchedCategory = categories.find(
+      (category) =>
+        normalizeText(category.name) ===
+          normalizeText(categoryNameFromApi) ||
+        normalizeText(category.slug) ===
+          normalizeText(categoryNameFromApi)
+    );
+  }
+
+  // Fallback to category slug.
+  if (!matchedCategory && categorySlugFromApi) {
+    matchedCategory = categories.find(
+      (category) =>
+        category.slug === categorySlugFromApi
+    );
+  }
+
+  const imageUrl =
+    item?.image ||
+    item?.image_url ||
+    item?.imageUrl ||
+    "";
+
+  return {
+    id: item.id,
+
+    image: imageUrl,
+
+    // Only use a valid category from the backend.
+    // Never display numeric category names.
+    category: matchedCategory?.name || "",
+
+    categoryId: categoryId,
+
+    categorySlug: matchedCategory?.slug || "",
+
+    // Keep the original title as internal metadata only.
+    title: item?.title || "",
+
+    // Description is the visible image caption.
+    description: String(item?.description || "").trim(),
+  };
+};
+
+/* ------------------------------------------------------------------
+   MERGE COLLEGE DATA
+------------------------------------------------------------------ */
+
+const mergeCollegeData = (
+  demoData,
+  realData,
+  categoryMap,
+  categories
+) => {
   const merged = {
     ...(demoData || {}),
     ...(realData || {}),
@@ -167,23 +347,38 @@ const mergeCollegeData = (demoData, realData) => {
     }
   });
 
-  // Important: Do not replace an intentionally empty API gallery
-  // with demo images. Otherwise old demo images can appear beside
-  // real CM uploads.
+  // Use the real API gallery, including an empty array.
   if (Array.isArray(realData?.gallery)) {
     merged.gallery = realData.gallery;
   }
 
-  merged.gallery = (merged.gallery || []).map(normalizeGalleryItem);
+  merged.gallery = (merged.gallery || [])
+    .map((item) =>
+      normalizeGalleryItem(
+        item,
+        categoryMap,
+        categories
+      )
+    )
+    .filter((item) => item.image);
 
   return merged;
 };
+
+/* ------------------------------------------------------------------
+   REDUCED MOTION
+------------------------------------------------------------------ */
 
 function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
+    if (
+      typeof window === "undefined" ||
+      !window.matchMedia
+    ) {
+      return;
+    }
 
     const mq = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -195,11 +390,17 @@ function usePrefersReducedMotion() {
 
     mq.addEventListener?.("change", update);
 
-    return () => mq.removeEventListener?.("change", update);
+    return () => {
+      mq.removeEventListener?.("change", update);
+    };
   }, []);
 
   return reduced;
 }
+
+/* ------------------------------------------------------------------
+   COLLAGE VISIBILITY
+------------------------------------------------------------------ */
 
 function useCollageActive(ref) {
   const [seen, setSeen] = useState(false);
@@ -235,13 +436,21 @@ function useCollageActive(ref) {
 
   useEffect(() => {
     const onChange = () => {
-      setTabVisible(document.visibilityState === "visible");
+      setTabVisible(
+        document.visibilityState === "visible"
+      );
     };
 
-    document.addEventListener("visibilitychange", onChange);
+    document.addEventListener(
+      "visibilitychange",
+      onChange
+    );
 
     return () => {
-      document.removeEventListener("visibilitychange", onChange);
+      document.removeEventListener(
+        "visibilitychange",
+        onChange
+      );
     };
   }, []);
 
@@ -251,9 +460,9 @@ function useCollageActive(ref) {
   };
 }
 
-/* ------------------------------------------------------------------ */
-/* COLLAGE TILE                                                        */
-/* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------
+   COLLAGE TILE
+------------------------------------------------------------------ */
 
 function CollageTile({
   src,
@@ -292,7 +501,8 @@ function CollageTile({
       style={{
         "--cg-t": `${transition}ms`,
         animationDelay: `${slot * 40}ms`,
-        opacity: revealed || reduceMotion ? undefined : 0,
+        opacity:
+          revealed || reduceMotion ? undefined : 0,
       }}
     >
       <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-[1.04]">
@@ -314,6 +524,7 @@ function CollageTile({
           src={layers.cur}
           alt={alt}
           decoding="async"
+          loading="lazy"
           className={`absolute inset-0 w-full h-full object-cover ${
             layers.tick > 0
               ? reduceMotion
@@ -324,8 +535,8 @@ function CollageTile({
         />
       </div>
 
-      {/* IMAGE DESCRIPTION OVERLAY */}
-      <div className="absolute inset-x-0 bottom-0 z-10 p-3 sm:p-4 bg-gradient-to-t from-black/80 via-black/35 to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition duration-300">
+      {/* CATEGORY AND DESCRIPTION */}
+      <div className="absolute inset-x-0 bottom-0 z-10 p-3 sm:p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition duration-300">
         {category && (
           <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.16em] text-white/80">
             {category}
@@ -342,9 +553,9 @@ function CollageTile({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* COLLAGE                                                             */
-/* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------
+   COLLAGE
+------------------------------------------------------------------ */
 
 function GalleryCollage({ images, collegeName }) {
   const gridRef = useRef(null);
@@ -355,7 +566,12 @@ function GalleryCollage({ images, collegeName }) {
 
   const n = images.length;
 
-  const slots = n === 1 ? 1 : TILE_COUNT;
+  const slots =
+    n === 0
+      ? 0
+      : n === 1
+        ? 1
+        : TILE_COUNT;
 
   const hold = reduceMotion ? 5000 : HOLD_MS;
 
@@ -365,7 +581,7 @@ function GalleryCollage({ images, collegeName }) {
     () =>
       Array.from(
         { length: slots },
-        (_, slot) => slot % n
+        (_, slot) => (n > 0 ? slot % n : 0)
       ),
     [slots, n]
   );
@@ -376,30 +592,30 @@ function GalleryCollage({ images, collegeName }) {
 
   const counterRef = useRef(0);
 
-  const pointerRef = useRef(slots % n);
+  const pointerRef = useRef(
+    n > 0 ? slots % n : 0
+  );
 
   useEffect(() => {
     assignRef.current = initial;
-
     counterRef.current = 0;
-
-    pointerRef.current = slots % n;
-
+    pointerRef.current = n > 0 ? slots % n : 0;
     setAssign(initial);
   }, [initial, slots, n]);
 
-  // Preload images.
+  // Preload gallery images.
   useEffect(() => {
     images.forEach((item) => {
-      const img = new Image();
+      if (!item.image) return;
 
+      const img = new Image();
       img.src = item.image;
     });
   }, [images]);
 
   // Rotate one tile at a time.
   useEffect(() => {
-    if (!active || n < 2) return;
+    if (!active || n < 2 || slots === 0) return;
 
     const stepMs = Math.max(
       100,
@@ -408,7 +624,8 @@ function GalleryCollage({ images, collegeName }) {
 
     const id = setInterval(() => {
       const tile =
-        slots - 1 - (counterRef.current++ % slots);
+        slots - 1 -
+        (counterRef.current++ % slots);
 
       const next = [...assignRef.current];
 
@@ -450,6 +667,8 @@ function GalleryCollage({ images, collegeName }) {
     return () => clearInterval(id);
   }, [active, n, slots, hold, transition]);
 
+  if (!n) return null;
+
   return (
     <>
       <style>{COLLAGE_CSS}</style>
@@ -472,10 +691,10 @@ function GalleryCollage({ images, collegeName }) {
               revealed={seen}
               reduceMotion={reduceMotion}
               transition={transition}
-              alt={`${collegeName} - ${item.description || item.title}`}
-              description={
-                item.description || item.title
-              }
+              alt={`${collegeName} - ${
+                item.description || "Gallery image"
+              }`}
+              description={item.description}
               category={item.category}
             />
           );
@@ -485,9 +704,9 @@ function GalleryCollage({ images, collegeName }) {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* SECTION HEADING                                                     */
-/* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------
+   SECTION HEADING
+------------------------------------------------------------------ */
 
 function SectionHeading({
   eyebrow,
@@ -513,29 +732,36 @@ function SectionHeading({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* MAIN COLLEGE PAGE                                                   */
-/* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------
+   MAIN COLLEGE PAGE
+------------------------------------------------------------------ */
 
 export default function CollegePage() {
   const { slug } = useParams();
 
   const demoData = collegeDemoData[slug];
 
-  const [college, setCollege] = useState(demoData || null);
+  const [college, setCollege] = useState(
+    demoData || null
+  );
 
   const [loading, setLoading] = useState(true);
 
-  const [activeCategory, setActiveCategory] = useState("All");
+  const [activeCategory, setActiveCategory] =
+    useState("All");
 
-  const [galleryCategories, setGalleryCategories] = useState([]);
+  const [galleryCategories, setGalleryCategories] =
+    useState([]);
+
+  /* --------------------------------------------------------------
+     LOAD COLLEGE API
+  -------------------------------------------------------------- */
 
   useEffect(() => {
     let cancelled = false;
 
     const loadCollege = async () => {
       setCollege(demoData || null);
-
       setLoading(true);
 
       try {
@@ -549,25 +775,70 @@ export default function CollegePage() {
           );
         }
 
-        const realData = await response.json();
+        const responseData = await response.json();
 
-        if (!cancelled) {
-          setCollege(
-            mergeCollegeData(demoData, realData)
-          );
+        if (cancelled) return;
 
-          const apiCategories = getList(
-            realData.gallery_categories
-          ).map(normalizeCategory);
+        const realData =
+          responseData?.data &&
+          !Array.isArray(responseData.data) &&
+          typeof responseData.data === "object"
+            ? responseData.data
+            : responseData;
 
-          setGalleryCategories(apiCategories);
-        }
+        // Normalize categories from the backend.
+        const apiCategories = getList(
+          realData.gallery_categories
+        )
+          .map(normalizeCategory)
+          .filter(Boolean);
+
+        // Build category lookup using database IDs.
+        const categoryMap = new Map(
+          apiCategories
+            .filter((category) => category.id)
+            .map((category) => [
+              String(category.id),
+              category,
+            ])
+        );
+
+        // Normalize images using the category lookup.
+        const mergedData = mergeCollegeData(
+          demoData,
+          realData,
+          categoryMap,
+          apiCategories
+        );
+
+        setCollege(mergedData);
+
+        setGalleryCategories(apiCategories);
+
+        console.log(
+          "College gallery categories:",
+          apiCategories
+        );
+
+        console.log(
+          "Normalized gallery:",
+          mergedData.gallery.map((item) => ({
+            id: item.id,
+            description: item.description,
+            category: item.category,
+            categoryId: item.categoryId,
+            categorySlug: item.categorySlug,
+            image: item.image,
+          }))
+        );
       } catch (error) {
-        console.error("College loading error:", error);
+        console.error(
+          "College loading error:",
+          error
+        );
 
         if (!cancelled) {
           setCollege(demoData || null);
-
           setGalleryCategories([]);
         }
       } finally {
@@ -586,61 +857,72 @@ export default function CollegePage() {
     };
   }, [slug]);
 
+  /* --------------------------------------------------------------
+     COLLEGE DATA
+  -------------------------------------------------------------- */
+
   const achievements = college?.achievements || [];
 
   const courses = college?.courses || [];
 
   const gallery = college?.gallery || [];
 
-  // Use API categories where available.
-  // Otherwise derive categories from actual gallery images.
-  const categories = useMemo(() => {
-    if (galleryCategories.length > 0) {
-      return galleryCategories;
-    }
+  /* --------------------------------------------------------------
+     CATEGORY FILTER OPTIONS
 
+     Only use valid backend categories.
+     Do not create categories from numeric image values.
+  -------------------------------------------------------------- */
+
+  const categories = useMemo(() => {
     const unique = new Map();
 
-    gallery.forEach((item) => {
-      const name = item.category || "Campus";
+    galleryCategories.forEach((category) => {
+      if (!category?.id || !isValidCategoryName(category.name)) {
+        return;
+      }
 
-      const key = name.toLowerCase();
+      const key = String(category.id);
 
       if (!unique.has(key)) {
-        unique.set(key, {
-          id: key,
-          name,
-          slug: item.categorySlug || key,
-        });
+        unique.set(key, category);
       }
     });
 
     return Array.from(unique.values());
-  }, [galleryCategories, gallery]);
+  }, [galleryCategories]);
+
+  /* --------------------------------------------------------------
+     FILTER GALLERY BY CATEGORY ID
+  -------------------------------------------------------------- */
 
   const filteredImages = useMemo(() => {
-    const items =
-      activeCategory === "All"
-        ? gallery
-        : gallery.filter((item) => {
-            const selected = categories.find(
-              (category) =>
-                String(category.id) === String(activeCategory)
-            );
+    const validImages = gallery.filter(
+      (item) => item.image
+    );
 
-            if (!selected) return false;
+    if (activeCategory === "All") {
+      return validImages;
+    }
 
-            return (
-              String(item.categoryId) === String(selected.id) ||
-              item.categorySlug?.toLowerCase() ===
-                selected.slug?.toLowerCase() ||
-              item.category?.toLowerCase() ===
-                selected.name?.toLowerCase()
-            );
-          });
+    return validImages.filter(
+      (item) =>
+        String(item.categoryId) ===
+        String(activeCategory)
+    );
+  }, [gallery, activeCategory]);
 
-    return items.filter((item) => item.image);
-  }, [gallery, activeCategory, categories]);
+  /* --------------------------------------------------------------
+     RESET FILTER WHEN COLLEGE CHANGES
+  -------------------------------------------------------------- */
+
+  useEffect(() => {
+    setActiveCategory("All");
+  }, [slug]);
+
+  /* --------------------------------------------------------------
+     LOADING
+  -------------------------------------------------------------- */
 
   if (loading && !college) {
     return (
@@ -655,6 +937,10 @@ export default function CollegePage() {
       </div>
     );
   }
+
+  /* --------------------------------------------------------------
+     NOT FOUND
+  -------------------------------------------------------------- */
 
   if (!college) {
     return (
@@ -682,10 +968,15 @@ export default function CollegePage() {
     );
   }
 
+  /* ----------------------------------------------------------------
+     PAGE
+  ---------------------------------------------------------------- */
+
   return (
     <div className="min-h-screen bg-white text-slate-800">
 
       {/* NAVBAR */}
+
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-5 lg:px-8 h-[82px] flex items-center justify-between">
 
@@ -746,6 +1037,7 @@ export default function CollegePage() {
       </header>
 
       {/* HERO */}
+
       <section
         id="home"
         className="relative overflow-hidden bg-gradient-to-br from-[#edf3ff] via-white to-[#f9f0f7]"
@@ -804,6 +1096,7 @@ export default function CollegePage() {
       </section>
 
       {/* ABOUT */}
+
       <section id="about" className="py-20 lg:py-28">
         <div className="max-w-7xl mx-auto px-5 lg:px-8">
 
@@ -860,6 +1153,7 @@ export default function CollegePage() {
       </section>
 
       {/* ACHIEVEMENTS */}
+
       {achievements.length > 0 && (
         <section
           id="achievements"
@@ -906,6 +1200,7 @@ export default function CollegePage() {
       )}
 
       {/* COURSES */}
+
       {courses.length > 0 && (
         <section
           id="courses"
@@ -961,6 +1256,7 @@ export default function CollegePage() {
       )}
 
       {/* GALLERY */}
+
       <section
         id="gallery"
         className="py-20 lg:py-28 bg-slate-50"
@@ -973,9 +1269,11 @@ export default function CollegePage() {
             description="Explore the activities, celebrations, achievements and experiences that make our campus special."
           />
 
-          {/* DYNAMIC CATEGORY FILTERS */}
+          {/* CATEGORY FILTER */}
+
           <div className="flex gap-3 overflow-x-auto pb-3 mb-9">
             <button
+              type="button"
               onClick={() => setActiveCategory("All")}
               className={`shrink-0 px-5 py-2.5 rounded-full text-sm font-semibold transition ${
                 activeCategory === "All"
@@ -988,6 +1286,7 @@ export default function CollegePage() {
 
             {categories.map((category) => (
               <button
+                type="button"
                 key={category.id}
                 onClick={() =>
                   setActiveCategory(String(category.id))
@@ -1003,7 +1302,8 @@ export default function CollegePage() {
             ))}
           </div>
 
-          {/* LIVE COLLAGE */}
+          {/* GALLERY COLLAGE */}
+
           {filteredImages.length > 0 ? (
             <GalleryCollage
               key={activeCategory}
@@ -1020,7 +1320,14 @@ export default function CollegePage() {
               <h3 className="font-bold text-lg mt-4">
                 {gallery.length === 0
                   ? "Gallery Coming Soon"
-                  : `No ${activeCategory === "All" ? "" : categories.find((c) => String(c.id) === activeCategory)?.name || ""} images yet`}
+                  : activeCategory === "All"
+                    ? "No gallery images available"
+                    : `No ${
+                        categories.find(
+                          (category) =>
+                            String(category.id) === activeCategory
+                        )?.name || ""
+                      } images yet`}
               </h3>
 
               <p className="text-sm text-slate-500 mt-2">
@@ -1033,6 +1340,7 @@ export default function CollegePage() {
       </section>
 
       {/* FOOTER */}
+
       <footer className="bg-[#14213d] text-white">
         <div className="max-w-7xl mx-auto px-5 lg:px-8 py-14">
 
