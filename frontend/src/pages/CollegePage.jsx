@@ -1199,27 +1199,44 @@ export default function CollegePage() {
           HERO
       ========================================================== */}
 
-      <section
-        id="home"
-        className="relative overflow-hidden bg-gradient-to-br from-[#edf3ff] via-white to-[#f9f0f7]"
-      >
-        <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-blue-200/30 blur-3xl" />
+      {/* ==========================================================
+    HERO
+========================================================== */}
 
-        <div className="absolute -bottom-40 -left-20 w-96 h-96 rounded-full bg-pink-200/20 blur-3xl" />
+<section
+  id="home"
+  className="relative overflow-hidden bg-gradient-to-br from-[#edf3ff] via-white to-[#f9f0f7]"
+  style={{
+    backgroundImage: college.hero_background_image
+      ? `linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.88) 0%,
+          rgba(255, 255, 255, 0.76) 55%,
+          rgba(255, 255, 255, 0.55) 100%
+        ), url("${college.hero_background_image}")`
+      : undefined,
+    backgroundSize: "cover",
+    backgroundPosition: "center",
+    backgroundRepeat: "no-repeat",
+  }}
+>
+  <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-blue-200/30 blur-3xl" />
 
-        <div className="relative max-w-7xl mx-auto px-5 lg:px-8 py-24 lg:py-32">
-          <div className="max-w-4xl">
-            <div className="inline-flex items-center gap-2 bg-white border border-blue-100 rounded-full px-4 py-2 text-sm font-semibold text-[#2D59B2]">
-              <GraduationCap size={17} />
-              Welcome to {college.name}
-            </div>
+  <div className="absolute -bottom-40 -left-20 w-96 h-96 rounded-full bg-pink-200/20 blur-3xl" />
 
-            <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold leading-[1.12] tracking-tight text-slate-900 mt-7">
-              {college.heroTitle || `Shape Your Future With ${college.name}`}
-            </h1>
-          </div>
-        </div>
-      </section>
+  <div className="relative max-w-7xl mx-auto px-5 lg:px-8 py-24 lg:py-32">
+    <div className="max-w-4xl">
+      <div className="inline-flex items-center gap-2 bg-white/90 border border-blue-100 rounded-full px-4 py-2 text-sm font-semibold text-[#2D59B2]">
+        <GraduationCap size={17} />
+        Welcome to {college.name}
+      </div>
+
+      <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold leading-[1.12] tracking-tight text-slate-900 mt-7">
+        {college.heroTitle || `Shape Your Future With ${college.name}`}
+      </h1>
+    </div>
+  </div>
+</section>
 
       {/* ==========================================================
           ABOUT

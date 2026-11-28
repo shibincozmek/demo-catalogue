@@ -65,15 +65,22 @@ def get_manager_college_for_user(user):
 
 def college_data(request, college):
     logo = None
+    hero_background_image = None
 
     if college.logo:
         logo = request.build_absolute_uri(college.logo.url)
+
+    if college.hero_background_image:
+        hero_background_image = request.build_absolute_uri(
+            college.hero_background_image.url
+        )
 
     return {
         "id": college.id,
         "name": college.name,
         "slug": college.slug,
         "logo": logo,
+        "hero_background_image": hero_background_image,
         "location": college.location,
         "about": college.about,
         "vision": college.vision,
@@ -247,6 +254,7 @@ def cm_me(request):
 @api_view(["GET", "PATCH"])
 @authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser, JSONParser])
 def cm_college(request):
     college = get_manager_college(request)
 

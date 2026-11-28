@@ -19,6 +19,13 @@ class College(models.Model):
         null=True
     )
 
+    # Hero section background image
+    hero_background_image = models.ImageField(
+        upload_to="colleges/hero/",
+        blank=True,
+        null=True
+    )
+
     location = models.CharField(
         max_length=250,
         blank=True
@@ -100,17 +107,11 @@ class Achievement(models.Model):
     )
 
     title = models.CharField(max_length=200)
-
     value = models.CharField(max_length=100)
-
     description = models.TextField(blank=True)
-
     icon = models.CharField(max_length=100, blank=True)
-
     display_order = models.PositiveIntegerField(default=0)
-
     is_active = models.BooleanField(default=True)
-
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -148,11 +149,8 @@ class Course(models.Model):
     )
 
     description = models.TextField(blank=True)
-
     is_active = models.BooleanField(default=True)
-
     display_order = models.PositiveIntegerField(default=0)
-
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -170,11 +168,8 @@ class GalleryCategory(models.Model):
     )
 
     name = models.CharField(max_length=100)
-
     slug = models.SlugField(max_length=120)
-
     display_order = models.PositiveIntegerField(default=0)
-
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -214,11 +209,8 @@ class GalleryItem(models.Model):
     )
 
     description = models.TextField(blank=True)
-
     display_order = models.PositiveIntegerField(default=0)
-
     is_active = models.BooleanField(default=True)
-
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -252,15 +244,11 @@ class CollegeFooter(models.Model):
 
     # Social media links
     instagram_url = models.URLField(blank=True)
-
     facebook_url = models.URLField(blank=True)
-
     twitter_url = models.URLField(blank=True)
-
     linkedin_url = models.URLField(blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
-
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

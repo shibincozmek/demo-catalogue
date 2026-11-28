@@ -143,6 +143,12 @@ class CollegeFooterSerializer(serializers.ModelSerializer):
 # ==========================================
 
 class CollegeUpdateSerializer(serializers.ModelSerializer):
+
+    hero_background_image = serializers.ImageField(
+        required=False,
+        allow_null=True,
+    )
+
     class Meta:
         model = College
 
@@ -150,6 +156,7 @@ class CollegeUpdateSerializer(serializers.ModelSerializer):
             "about",
             "vision",
             "mission",
+            "hero_background_image",
         ]
 
 
@@ -160,6 +167,8 @@ class CollegeUpdateSerializer(serializers.ModelSerializer):
 class PublicCollegeSerializer(serializers.ModelSerializer):
 
     logo = serializers.SerializerMethodField()
+
+    hero_background_image = serializers.SerializerMethodField()
 
     public_url = serializers.SerializerMethodField()
 
@@ -181,6 +190,7 @@ class PublicCollegeSerializer(serializers.ModelSerializer):
             "name",
             "slug",
             "logo",
+            "hero_background_image",
             "location",
             "about",
             "vision",
@@ -200,6 +210,19 @@ class PublicCollegeSerializer(serializers.ModelSerializer):
             return None
 
         url = obj.logo.url
+
+        if request:
+            return request.build_absolute_uri(url)
+
+        return url
+
+    def get_hero_background_image(self, obj):
+        request = self.context.get("request")
+
+        if not obj.hero_background_image:
+            return None
+
+        url = obj.hero_background_image.url
 
         if request:
             return request.build_absolute_uri(url)

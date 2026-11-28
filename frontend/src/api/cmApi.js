@@ -19,7 +19,10 @@ export const cmApi = {
   updateCollege: (data) =>
     apiRequest("/cm/college/", {
       method: "PATCH",
-      body: JSON.stringify(data),
+      body:
+        data instanceof FormData
+          ? data
+          : JSON.stringify(data),
     }),
 
   getFooter: () =>

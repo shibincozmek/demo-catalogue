@@ -70,6 +70,10 @@ const CMDashboard = () => {
   const [vision, setVision] = useState("");
   const [mission, setMission] = useState("");
 
+  // HERO BACKGROUND IMAGE
+  const [heroImage, setHeroImage] = useState(null);
+  const [heroPreview, setHeroPreview] = useState("");
+
   // ACHIEVEMENTS
   const [achievements, setAchievements] = useState([]);
   const [achievementForm, setAchievementForm] =
@@ -129,6 +133,13 @@ const CMDashboard = () => {
         setAbout(profileData.college?.about || "");
         setVision(profileData.college?.vision || "");
         setMission(profileData.college?.mission || "");
+
+        // Load current hero background image
+        setHeroPreview(
+          profileData.college?.hero_background_image || ""
+        );
+
+        setHeroImage(null);
 
         setAchievements(
           Array.isArray(achievementData)
@@ -197,7 +208,59 @@ const CMDashboard = () => {
   };
 
   // ==========================================
-  // SAVE ABOUT, VISION AND MISSION
+  // HERO IMAGE SELECTION
+  // ==========================================
+
+  const handleHeroImageChange = (e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    clearMessages();
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setActionError(
+        "Please select a JPG, PNG or WebP image."
+      );
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setActionError(
+        "Hero background image must be smaller than 5 MB."
+      );
+      e.target.value = "";
+      return;
+    }
+
+    setHeroImage(file);
+    setHeroPreview(URL.createObjectURL(file));
+
+    // Allow selecting the same file again
+    e.target.value = "";
+  };
+
+  // ==========================================
+  // CANCEL HERO IMAGE SELECTION
+  // ==========================================
+
+  const handleCancelHeroImage = () => {
+    setHeroImage(null);
+
+    setHeroPreview(
+      profile?.college?.hero_background_image || ""
+    );
+  };
+
+  // ==========================================
+  // SAVE ABOUT, VISION, MISSION AND HERO IMAGE
   // ==========================================
 
   const handleSaveAbout = async (e) => {
@@ -207,11 +270,20 @@ const CMDashboard = () => {
       setSaving(true);
       clearMessages();
 
-      const response = await cmApi.updateCollege({
-        about,
-        vision,
-        mission,
-      });
+      const formData = new FormData();
+
+      formData.append("about", about);
+      formData.append("vision", vision);
+      formData.append("mission", mission);
+
+      if (heroImage) {
+        formData.append(
+          "hero_background_image",
+          heroImage
+        );
+      }
+
+      const response = await cmApi.updateCollege(formData);
 
       if (response.college) {
         setProfile((previous) => ({
@@ -221,13 +293,21 @@ const CMDashboard = () => {
             ...response.college,
           },
         }));
+
+        setHeroPreview(
+          response.college.hero_background_image ||
+            profile?.college?.hero_background_image ||
+            ""
+        );
       }
+
+      setHeroImage(null);
 
       setSuccessMessage(
         "College information saved successfully."
       );
     } catch (error) {
-      console.error("About save error:", error);
+      console.error("College information save error:", error);
 
       setActionError(
         error.message || "Unable to save college information."
@@ -830,7 +910,7 @@ const CMDashboard = () => {
           )}
 
           {/* =====================================
-              ABOUT US
+              ABOUT US + HERO BACKGROUND
           ===================================== */}
 
           {activeSection === "about" && (
@@ -851,6 +931,8 @@ const CMDashboard = () => {
                 onSubmit={handleSaveAbout}
               >
 
+                {/* COLLEGE INTRODUCTION */}
+
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
                     College Introduction
@@ -869,6 +951,8 @@ const CMDashboard = () => {
                   </p>
                 </div>
 
+                {/* VISION */}
+
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
                     Vision
@@ -882,6 +966,8 @@ const CMDashboard = () => {
                     className="w-full rounded-xl border border-slate-200 p-4 text-sm outline-none focus:border-[#2D59B2] focus:ring-4 focus:ring-blue-50 resize-y"
                   />
                 </div>
+
+                {/* MISSION */}
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
@@ -897,7 +983,116 @@ const CMDashboard = () => {
                   />
                 </div>
 
-                <div className="flex justify-end">
+                {/* HERO BACKGROUND IMAGE */}
+
+                <div className="border-t border-slate-100 pt-7">
+
+                  <div className="mb-5">
+                    <div className="flex items-center gap-2">
+                      <ImagePlus
+                        size={20}
+                        className="text-[#2D59B2]"
+                      />
+
+                      <h3 className="font-bold text-lg text-slate-800">
+                        Hero Background Image
+                      </h3>
+                    </div>
+
+                    <p className="text-sm text-slate-500 mt-2">
+                      Upload the main background image displayed at the top
+                      of your public college website.
+                    </p>
+                  </div>
+
+                  {/* IMAGE PREVIEW */}
+
+                  <div className="relative w-full h-56 sm:h-72 lg:h-80 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
+
+                    {heroPreview ? (
+                      <img
+                        src={heroPreview}
+                        alt="Hero background preview"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center text-slate-400">
+                        <ImagePlus size={40} />
+
+                        <p className="text-sm mt-3">
+                          No hero background image uploaded
+                        </p>
+                      </div>
+                    )}
+
+                    {heroPreview && (
+                      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4">
+                        <p className="text-white text-sm font-medium">
+                          {heroImage
+                            ? "New image preview"
+                            : "Current hero background"}
+                        </p>
+                      </div>
+                    )}
+
+                  </div>
+
+                  {/* IMAGE UPLOAD CONTROLS */}
+
+                  <div className="mt-5 flex flex-col sm:flex-row sm:items-center gap-3">
+
+                    <label
+                      className={`inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#2D59B2] text-white text-sm font-semibold hover:bg-[#234990] cursor-pointer transition ${
+                        saving
+                          ? "opacity-60 pointer-events-none"
+                          : ""
+                      }`}
+                    >
+                      <Upload size={17} />
+
+                      {heroImage
+                        ? "Choose Another Image"
+                        : "Upload Hero Image"}
+
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={saving}
+                        onChange={handleHeroImageChange}
+                      />
+                    </label>
+
+                    {heroImage && (
+                      <button
+                        type="button"
+                        onClick={handleCancelHeroImage}
+                        disabled={saving}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        <X size={17} />
+                        Cancel Selection
+                      </button>
+                    )}
+
+                  </div>
+
+                  <p className="text-xs text-slate-400 mt-3">
+                    Recommended: Use a high-quality landscape image.
+                    JPG, PNG or WebP formats are supported. Maximum size: 5 MB.
+                  </p>
+
+                  {heroImage && (
+                    <p className="text-xs text-green-600 font-medium mt-2">
+                      New image selected. Click Save About Information to publish it.
+                    </p>
+                  )}
+
+                </div>
+
+                {/* SAVE BUTTON */}
+
+                <div className="border-t border-slate-100 pt-6 flex justify-end">
                   <button
                     type="submit"
                     disabled={saving}
@@ -909,9 +1104,12 @@ const CMDashboard = () => {
                       <Save size={17} />
                     )}
 
-                    {saving ? "Saving..." : "Save About Information"}
+                    {saving
+                      ? "Saving..."
+                      : "Save About Information"}
                   </button>
                 </div>
+
               </form>
             </div>
           )}
