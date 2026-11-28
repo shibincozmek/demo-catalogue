@@ -25,14 +25,6 @@ import {
 
 import { cmApi } from "../api/cmApi";
 
-const GALLERY_CATEGORIES = [
-  "Sports",
-  "Arts",
-  "Clubs",
-  "Events",
-  "Campus",
-];
-
 const emptyAchievement = {
   title: "",
   value: "",
@@ -42,9 +34,9 @@ const emptyAchievement = {
 const CMDashboard = () => {
   const navigate = useNavigate();
 
-  // ---------------------------------------
+  // ==========================================
   // STATES
-  // ---------------------------------------
+  // ==========================================
 
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -57,35 +49,38 @@ const CMDashboard = () => {
   const [actionError, setActionError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  // About
+  // ABOUT
   const [about, setAbout] = useState("");
   const [vision, setVision] = useState("");
   const [mission, setMission] = useState("");
 
-  // Achievements
+  // ACHIEVEMENTS
   const [achievements, setAchievements] = useState([]);
   const [achievementForm, setAchievementForm] =
     useState(emptyAchievement);
   const [showAchievementForm, setShowAchievementForm] =
     useState(false);
 
-  // Gallery
+  // GALLERY
   const [gallery, setGallery] = useState([]);
-  const [galleryFilter, setGalleryFilter] = useState("All");
-  const [galleryCategory, setGalleryCategory] = useState("Sports");
+  const [galleryCategories, setGalleryCategories] = useState([]);
 
-  // ---------------------------------------
+  const [galleryFilter, setGalleryFilter] = useState("All");
+  const [galleryCategory, setGalleryCategory] = useState("");
+  const [galleryDescription, setGalleryDescription] = useState("");
+
+  // ==========================================
   // MESSAGE HELPERS
-  // ---------------------------------------
+  // ==========================================
 
   const clearMessages = () => {
     setActionError("");
     setSuccessMessage("");
   };
 
-  // ---------------------------------------
-  // LOAD DASHBOARD DATA FROM DJANGO
-  // ---------------------------------------
+  // ==========================================
+  // LOAD DASHBOARD DATA
+  // ==========================================
 
   useEffect(() => {
     let cancelled = false;
@@ -94,12 +89,17 @@ const CMDashboard = () => {
       try {
         setLoading(true);
 
-        const [profileData, achievementData, galleryData] =
-          await Promise.all([
-            cmApi.getProfile(),
-            cmApi.getAchievements(),
-            cmApi.getGallery(),
-          ]);
+        const [
+          profileData,
+          achievementData,
+          galleryData,
+          categoryData,
+        ] = await Promise.all([
+          cmApi.getProfile(),
+          cmApi.getAchievements(),
+          cmApi.getGallery(),
+          cmApi.getCategories(),
+        ]);
 
         if (cancelled) return;
 
@@ -115,12 +115,23 @@ const CMDashboard = () => {
             : []
         );
 
+        const categories = Array.isArray(categoryData)
+          ? categoryData
+          : [];
+
+        setGalleryCategories(categories);
+
+        if (categories.length > 0) {
+          setGalleryCategory(String(categories[0].id));
+        }
+
         setGallery(
           (Array.isArray(galleryData) ? galleryData : []).map(
             (item) => ({
               id: item.id,
               title: item.title || "Gallery Image",
               category: item.category_name || "Campus",
+              categoryId: item.category,
               preview: item.image,
               description: item.description || "",
             })
@@ -147,18 +158,18 @@ const CMDashboard = () => {
     };
   }, [navigate]);
 
-  // ---------------------------------------
+  // ==========================================
   // LOGOUT
-  // ---------------------------------------
+  // ==========================================
 
   const handleLogout = () => {
     cmApi.logout();
     navigate("/cm/login", { replace: true });
   };
 
-  // ---------------------------------------
+  // ==========================================
   // SAVE ABOUT, VISION AND MISSION
-  // ---------------------------------------
+  // ==========================================
 
   const handleSaveAbout = async (e) => {
     e.preventDefault();
@@ -188,15 +199,18 @@ const CMDashboard = () => {
       );
     } catch (error) {
       console.error("About save error:", error);
-      setActionError(error.message || "Unable to save college information.");
+
+      setActionError(
+        error.message || "Unable to save college information."
+      );
     } finally {
       setSaving(false);
     }
   };
 
-  // ---------------------------------------
+  // ==========================================
   // ADD ACHIEVEMENT
-  // ---------------------------------------
+  // ==========================================
 
   const handleAddAchievement = async (e) => {
     e.preventDefault();
@@ -205,7 +219,9 @@ const CMDashboard = () => {
       !achievementForm.title.trim() ||
       !achievementForm.value.trim()
     ) {
-      setActionError("Achievement title and value are required.");
+      setActionError(
+        "Achievement title and value are required."
+      );
       return;
     }
 
@@ -213,11 +229,12 @@ const CMDashboard = () => {
       setSaving(true);
       clearMessages();
 
-      const savedAchievement = await cmApi.createAchievement({
-        title: achievementForm.title.trim(),
-        value: achievementForm.value.trim(),
-        description: achievementForm.description.trim(),
-      });
+      const savedAchievement =
+        await cmApi.createAchievement({
+          title: achievementForm.title.trim(),
+          value: achievementForm.value.trim(),
+          description: achievementForm.description.trim(),
+        });
 
       setAchievements((previous) => [
         ...previous,
@@ -232,15 +249,18 @@ const CMDashboard = () => {
       );
     } catch (error) {
       console.error("Achievement save error:", error);
-      setActionError(error.message || "Unable to save achievement.");
+
+      setActionError(
+        error.message || "Unable to save achievement."
+      );
     } finally {
       setSaving(false);
     }
   };
 
-  // ---------------------------------------
+  // ==========================================
   // DELETE ACHIEVEMENT
-  // ---------------------------------------
+  // ==========================================
 
   const handleDeleteAchievement = async (id) => {
     const confirmed = window.confirm(
@@ -264,84 +284,89 @@ const CMDashboard = () => {
       );
     } catch (error) {
       console.error("Achievement delete error:", error);
-      setActionError(error.message || "Unable to delete achievement.");
+
+      setActionError(
+        error.message || "Unable to delete achievement."
+      );
     } finally {
       setDeletingId(null);
     }
   };
 
-  // ---------------------------------------
-  // UPLOAD GALLERY IMAGES
-  // ---------------------------------------
+  // ==========================================
+  // UPLOAD GALLERY IMAGE WITH DESCRIPTION
+  // ==========================================
 
   const handleGalleryUpload = async (e) => {
-    const files = Array.from(e.target.files || []);
+    const file = e.target.files?.[0];
 
-    if (!files.length) return;
+    if (!file) return;
+
+    if (!galleryCategory) {
+      setActionError("Please select a gallery category.");
+      e.target.value = "";
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setActionError("Please select a valid image.");
+      e.target.value = "";
+      return;
+    }
 
     try {
       setSaving(true);
       clearMessages();
 
-      const uploadedImages = [];
-      const failedFiles = [];
+      const formData = new FormData();
 
-      for (const file of files) {
-        const formData = new FormData();
+      formData.append("image", file);
+      formData.append("title", file.name);
+      formData.append("category", galleryCategory);
+      formData.append("description", galleryDescription.trim());
 
-        formData.append("image", file);
-        formData.append("title", file.name);
-        formData.append("category", galleryCategory);
+      const savedImage = await cmApi.uploadGalleryImage(formData);
 
-        try {
-          const savedImage = await cmApi.uploadGalleryImage(formData);
+      const selectedCategory = galleryCategories.find(
+        (item) =>
+          String(item.id) === String(galleryCategory)
+      );
 
-          uploadedImages.push({
-            id: savedImage.id,
-            title: savedImage.title,
-            category: savedImage.category_name || galleryCategory,
-            preview: savedImage.image,
-            description: savedImage.description || "",
-          });
-        } catch (error) {
-          failedFiles.push(`${file.name}: ${error.message}`);
-        }
-      }
+      setGallery((previous) => [
+        ...previous,
+        {
+          id: savedImage.id,
+          title: savedImage.title || file.name,
+          category:
+            savedImage.category_name ||
+            selectedCategory?.name ||
+            "Campus",
+          categoryId: savedImage.category,
+          preview: savedImage.image,
+          description: savedImage.description || "",
+        },
+      ]);
 
-      if (uploadedImages.length) {
-        setGallery((previous) => [
-          ...previous,
-          ...uploadedImages,
-        ]);
-      }
+      setGalleryDescription("");
 
-      if (failedFiles.length) {
-        setActionError(
-          `Some images could not be uploaded:\n${failedFiles.join("\n")}`
-        );
-      }
-
-      if (uploadedImages.length) {
-        setSuccessMessage(
-          `${uploadedImages.length} image(s) uploaded successfully.`
-        );
-      }
-
-      if (!uploadedImages.length && !failedFiles.length) {
-        setActionError("No images were uploaded.");
-      }
+      setSuccessMessage(
+        "Gallery image uploaded successfully."
+      );
     } catch (error) {
       console.error("Gallery upload error:", error);
-      setActionError(error.message || "Unable to upload images.");
+
+      setActionError(
+        error.message || "Unable to upload gallery image."
+      );
     } finally {
       setSaving(false);
       e.target.value = "";
     }
   };
 
-  // ---------------------------------------
+  // ==========================================
   // DELETE GALLERY IMAGE
-  // ---------------------------------------
+  // ==========================================
 
   const handleDeleteImage = async (id) => {
     const confirmed = window.confirm(
@@ -365,15 +390,18 @@ const CMDashboard = () => {
       );
     } catch (error) {
       console.error("Gallery delete error:", error);
-      setActionError(error.message || "Unable to delete gallery image.");
+
+      setActionError(
+        error.message || "Unable to delete gallery image."
+      );
     } finally {
       setDeletingId(null);
     }
   };
 
-  // ---------------------------------------
+  // ==========================================
   // FILTER GALLERY
-  // ---------------------------------------
+  // ==========================================
 
   const filteredGallery = useMemo(() => {
     if (galleryFilter === "All") return gallery;
@@ -383,9 +411,9 @@ const CMDashboard = () => {
     );
   }, [gallery, galleryFilter]);
 
-  // ---------------------------------------
+  // ==========================================
   // SIDEBAR SECTIONS
-  // ---------------------------------------
+  // ==========================================
 
   const sections = [
     {
@@ -417,9 +445,9 @@ const CMDashboard = () => {
     gallery: "College Gallery",
   };
 
-  // ---------------------------------------
+  // ==========================================
   // LOADING SCREEN
-  // ---------------------------------------
+  // ==========================================
 
   if (loading) {
     return (
@@ -429,6 +457,7 @@ const CMDashboard = () => {
             size={35}
             className="animate-spin text-[#2D59B2] mx-auto"
           />
+
           <p className="text-slate-500 mt-4 text-sm">
             Loading college dashboard...
           </p>
@@ -441,14 +470,15 @@ const CMDashboard = () => {
 
   const college = profile.college;
 
-  // ---------------------------------------
+  // ==========================================
   // MAIN UI
-  // ---------------------------------------
+  // ==========================================
 
   return (
     <div className="min-h-screen bg-[#F5F7FB]">
 
       {/* HEADER */}
+
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
         <div className="max-w-[1600px] mx-auto px-5 lg:px-8 h-20 flex items-center justify-between">
 
@@ -461,6 +491,7 @@ const CMDashboard = () => {
               <h2 className="font-bold text-slate-800">
                 College Catalogue
               </h2>
+
               <p className="text-xs text-slate-400">
                 Management Portal
               </p>
@@ -484,6 +515,7 @@ const CMDashboard = () => {
               className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 transition text-sm font-medium"
             >
               <LogOut size={17} />
+
               <span className="hidden sm:block">
                 Logout
               </span>
@@ -495,6 +527,7 @@ const CMDashboard = () => {
       <div className="max-w-[1600px] mx-auto flex flex-col lg:flex-row">
 
         {/* SIDEBAR */}
+
         <aside className="lg:w-64 shrink-0 bg-white lg:min-h-[calc(100vh-80px)] border-b lg:border-b-0 lg:border-r border-slate-200 p-4 lg:p-5">
 
           <div className="flex items-center gap-3 p-3 mb-5">
@@ -514,6 +547,7 @@ const CMDashboard = () => {
               <p className="font-bold text-slate-800 truncate">
                 {college.name}
               </p>
+
               <p className="text-xs text-slate-400 truncate">
                 {college.location || "College Manager"}
               </p>
@@ -575,9 +609,11 @@ const CMDashboard = () => {
         </aside>
 
         {/* MAIN CONTENT */}
+
         <main className="flex-1 min-w-0 p-5 sm:p-8 lg:p-10">
 
           {/* PAGE HEADING */}
+
           <div className="mb-8">
             <p className="text-xs font-bold tracking-widest text-[#2D59B2] uppercase">
               College Management
@@ -593,9 +629,11 @@ const CMDashboard = () => {
           </div>
 
           {/* SUCCESS MESSAGE */}
+
           {successMessage && (
             <div className="mb-6 flex items-start gap-3 p-4 rounded-xl bg-green-50 border border-green-200 text-green-700">
               <CheckCircle2 size={19} className="shrink-0 mt-0.5" />
+
               <p className="text-sm font-medium">
                 {successMessage}
               </p>
@@ -603,9 +641,11 @@ const CMDashboard = () => {
           )}
 
           {/* ERROR MESSAGE */}
+
           {actionError && (
             <div className="mb-6 flex items-start gap-3 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700">
               <AlertCircle size={19} className="shrink-0 mt-0.5" />
+
               <p className="text-sm whitespace-pre-line">
                 {actionError}
               </p>
@@ -1028,6 +1068,8 @@ const CMDashboard = () => {
           {activeSection === "gallery" && (
             <div className="space-y-6">
 
+              {/* UPLOAD FORM */}
+
               <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7">
 
                 <div className="mb-6">
@@ -1036,11 +1078,13 @@ const CMDashboard = () => {
                   </h2>
 
                   <p className="text-sm text-slate-500 mt-1">
-                    Upload and organize photos from different college activities.
+                    Upload college photos with individual descriptions.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+                  {/* CATEGORY */}
 
                   <div>
                     <label className="block text-sm font-semibold mb-2">
@@ -1049,41 +1093,87 @@ const CMDashboard = () => {
 
                     <select
                       value={galleryCategory}
-                      onChange={(e) => setGalleryCategory(e.target.value)}
+                      onChange={(e) =>
+                        setGalleryCategory(e.target.value)
+                      }
                       className="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-white outline-none focus:border-[#2D59B2]"
                     >
-                      {GALLERY_CATEGORIES.map((category) => (
-                        <option key={category} value={category}>
-                          {category}
+                      <option value="">
+                        Select Category
+                      </option>
+
+                      {galleryCategories.map((category) => (
+                        <option
+                          key={category.id}
+                          value={category.id}
+                        >
+                          {category.name}
                         </option>
                       ))}
                     </select>
+
+                    {galleryCategories.length === 0 && (
+                      <p className="text-xs text-red-500 mt-2">
+                        No gallery categories found. Create categories first.
+                      </p>
+                    )}
                   </div>
 
-                  <div className="flex items-end">
-                    <label
-                      className={`w-full cursor-pointer flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#2D59B2] text-white text-sm font-semibold hover:bg-[#234990] ${
-                        saving ? "opacity-60 pointer-events-none" : ""
-                      }`}
-                    >
-                      {saving ? (
-                        <Loader2 size={18} className="animate-spin" />
-                      ) : (
-                        <Upload size={18} />
-                      )}
+                  {/* DESCRIPTION */}
 
-                      {saving ? "Uploading..." : "Upload Images"}
-
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        disabled={saving}
-                        className="hidden"
-                        onChange={handleGalleryUpload}
-                      />
+                  <div>
+                    <label className="block text-sm font-semibold mb-2">
+                      Short Image Description
                     </label>
+
+                    <input
+                      type="text"
+                      value={galleryDescription}
+                      onChange={(e) =>
+                        setGalleryDescription(e.target.value)
+                      }
+                      placeholder="Example: State First"
+                      maxLength={100}
+                      className="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#2D59B2]"
+                    />
+
+                    <p className="text-xs text-slate-400 mt-2">
+                      Maximum 100 characters. Example: State First, University Champions.
+                    </p>
                   </div>
+                </div>
+
+                {/* UPLOAD BUTTON */}
+
+                <div className="mt-5">
+                  <label
+                    className={`w-full sm:w-auto cursor-pointer inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#2D59B2] text-white text-sm font-semibold hover:bg-[#234990] ${
+                      saving || !galleryCategory
+                        ? "opacity-60 pointer-events-none"
+                        : ""
+                    }`}
+                  >
+                    {saving ? (
+                      <Loader2
+                        size={18}
+                        className="animate-spin"
+                      />
+                    ) : (
+                      <Upload size={18} />
+                    )}
+
+                    {saving
+                      ? "Uploading..."
+                      : "Select & Upload Image"}
+
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={saving || !galleryCategory}
+                      className="hidden"
+                      onChange={handleGalleryUpload}
+                    />
+                  </label>
                 </div>
 
                 <div className="mt-5 bg-blue-50 rounded-xl p-4 flex gap-3">
@@ -1093,7 +1183,10 @@ const CMDashboard = () => {
                   />
 
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Select a category before uploading. You can upload multiple images at once. Images are saved to the server and will remain available after refreshing the dashboard.
+                    Select a category, enter a short description and upload
+                    one image at a time. Every image will have its own
+                    description, which will also appear on the public
+                    college website.
                   </p>
                 </div>
               </div>
@@ -1114,11 +1207,20 @@ const CMDashboard = () => {
                     </p>
                   </div>
 
+                  {/* CATEGORY FILTER */}
+
                   <div className="flex flex-wrap gap-2">
-                    {["All", ...GALLERY_CATEGORIES].map((category) => (
+                    {[
+                      "All",
+                      ...galleryCategories.map(
+                        (category) => category.name
+                      ),
+                    ].map((category) => (
                       <button
                         key={category}
-                        onClick={() => setGalleryFilter(category)}
+                        onClick={() =>
+                          setGalleryFilter(category)
+                        }
                         className={`px-3 py-2 rounded-lg text-xs font-semibold transition ${
                           galleryFilter === category
                             ? "bg-[#2D59B2] text-white"
@@ -1130,6 +1232,8 @@ const CMDashboard = () => {
                     ))}
                   </div>
                 </div>
+
+                {/* EMPTY STATE */}
 
                 {filteredGallery.length === 0 ? (
                   <div className="border border-dashed border-slate-300 rounded-xl py-16 text-center">
@@ -1147,6 +1251,9 @@ const CMDashboard = () => {
                     </p>
                   </div>
                 ) : (
+
+                  /* IMAGE GRID */
+
                   <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
 
                     {filteredGallery.map((image) => (
@@ -1156,23 +1263,31 @@ const CMDashboard = () => {
                       >
                         <img
                           src={image.preview}
-                          alt={image.title}
+                          alt={image.description || image.title}
                           className="w-full h-full object-cover"
                           loading="lazy"
                         />
 
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
 
-                          <p className="text-white text-xs font-semibold truncate">
-                            {image.title}
-                          </p>
+                          {/* CATEGORY */}
 
-                          <p className="text-white/75 text-[11px] mt-1">
+                          <p className="text-white/75 text-[10px] font-bold uppercase tracking-wider">
                             {image.category}
                           </p>
 
+                          {/* DESCRIPTION */}
+
+                          <p className="text-white text-xs font-semibold truncate mt-1">
+                            {image.description || image.title}
+                          </p>
+
+                          {/* DELETE */}
+
                           <button
-                            onClick={() => handleDeleteImage(image.id)}
+                            onClick={() =>
+                              handleDeleteImage(image.id)
+                            }
                             disabled={deletingId === image.id}
                             className="absolute top-2 right-2 bg-white text-red-600 p-2 rounded-lg shadow disabled:opacity-50"
                             aria-label="Delete image"
