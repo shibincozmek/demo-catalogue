@@ -12,7 +12,6 @@ import {
   Image as ImageIcon,
   Target,
   Eye,
-  ChevronRight,
   Phone,
   Mail,
   Globe,
@@ -386,7 +385,7 @@ function SocialLink({ href, label, children }) {
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
-      className="w-11 h-11 flex items-center justify-center rounded-full bg-white/10 text-white/90 hover:bg-amber-400 hover:text-[#0c1a36] hover:-translate-y-0.5 transition-all duration-300"
+      className="w-11 h-11 flex items-center justify-center rounded-full bg-blue-50 text-[#2D59B2] hover:bg-[#2D59B2] hover:text-white hover:-translate-y-0.5 transition-all duration-300"
     >
       {children}
     </a>
@@ -945,7 +944,7 @@ export default function CollegePage() {
           NAVBAR
       ========================================================== */}
 
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-100">
+      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-5 lg:px-8 h-24 flex items-center justify-between">
           <a
             href="#home"
@@ -1017,35 +1016,6 @@ export default function CollegePage() {
               {college.heroTitle || `Shape Your Future With ${college.name}`}
             </h1>
 
-            <p className="text-lg sm:text-xl text-slate-600 leading-8 mt-7 max-w-2xl">
-              {college.heroDescription ||
-                college.about ||
-                "Discover academic opportunities, campus experiences and a community that helps you grow."}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-4 mt-9">
-              <a
-                href="#courses"
-                className="inline-flex items-center gap-3 bg-[#2D59B2] text-white px-7 py-4 rounded-lg font-semibold hover:bg-[#234990] transition shadow-lg shadow-blue-900/10"
-              >
-                Explore Programmes
-                <ArrowRight size={18} />
-              </a>
-
-              <a
-                href="#about"
-                className="inline-flex items-center gap-2 border border-slate-300 bg-white/70 px-7 py-4 rounded-lg font-semibold text-slate-700 hover:border-[#2D59B2] transition"
-              >
-                Discover College
-                <ChevronRight size={18} />
-              </a>
-            </div>
-
-            <p className="flex items-center gap-2 text-sm text-slate-500 mt-8">
-              <MapPin size={17} className="text-[#2D59B2]" />
-
-              {college.location || "Location not available"}
-            </p>
           </div>
         </div>
       </section>
@@ -1267,7 +1237,7 @@ export default function CollegePage() {
           FOOTER
       ========================================================== */}
 
-      <footer className="bg-[#0c1a36] text-white">
+      <footer className="bg-white text-slate-800 border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-5 lg:px-8 py-14 lg:py-16">
           <div className="grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] gap-12 lg:gap-6">
             {/* ====================================================
@@ -1282,12 +1252,12 @@ export default function CollegePage() {
                   className="h-20 sm:h-24 w-auto max-w-full object-contain object-left"
                 />
               ) : (
-                <h2 className="text-3xl sm:text-4xl font-bold tracking-wide text-white">
+                <h2 className="text-3xl sm:text-4xl font-bold tracking-wide text-slate-900">
                   {college.name}
                 </h2>
               )}
 
-              <p className="text-white/80 text-lg leading-8 mt-8 max-w-md whitespace-pre-line">
+              <p className="text-slate-600 text-lg leading-8 mt-8 max-w-md whitespace-pre-line">
                 {footer.description}
               </p>
 
@@ -1322,18 +1292,18 @@ export default function CollegePage() {
 
             <div className="grid sm:grid-cols-[minmax(0,320px)_auto] gap-6">
               <div>
-                <h3 className="text-xl font-semibold text-amber-400">Find us</h3>
+                <h3 className="text-xl font-semibold text-[#2D59B2]">Find us</h3>
 
                 <div className="mt-7 space-y-7">
                 {/* ADDRESS */}
 
                 {footer.address && (
                   <div className="flex items-start gap-5">
-                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                      <MapPin size={20} className="text-amber-400" />
+                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                      <MapPin size={20} className="text-[#2D59B2]" />
                     </div>
 
-                    <p className="text-white/85 leading-8 pt-1 whitespace-pre-line">
+                    <p className="text-slate-700 leading-8 pt-1 whitespace-pre-line">
                       {footer.address}
                     </p>
                   </div>
@@ -1343,8 +1313,8 @@ export default function CollegePage() {
 
                 {footer.phones.length > 0 && (
                   <div className="flex items-start gap-5">
-                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                      <Phone size={20} className="text-amber-400" />
+                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                      <Phone size={20} className="text-[#2D59B2]" />
                     </div>
 
                     <div className="pt-1 flex flex-col">
@@ -1352,7 +1322,7 @@ export default function CollegePage() {
                         <a
                           key={phone}
                           href={`tel:${phone.replace(/\s+/g, "")}`}
-                          className="text-white/85 leading-9 hover:text-amber-400 transition"
+                          className="text-slate-700 leading-9 hover:text-[#2D59B2] transition"
                         >
                           {phone}
                         </a>
@@ -1365,8 +1335,8 @@ export default function CollegePage() {
 
                 {footer.emails.length > 0 && (
                   <div className="flex items-start gap-5">
-                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                      <Mail size={20} className="text-amber-400" />
+                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                      <Mail size={20} className="text-[#2D59B2]" />
                     </div>
 
                     <div className="pt-1 flex flex-col">
@@ -1374,7 +1344,7 @@ export default function CollegePage() {
                         <a
                           key={email}
                           href={`mailto:${email}`}
-                          className="text-white/85 leading-9 break-all hover:text-amber-400 transition"
+                          className="text-slate-700 leading-9 break-all hover:text-[#2D59B2] transition"
                         >
                           {email}
                         </a>
@@ -1387,15 +1357,15 @@ export default function CollegePage() {
 
                 {footer.website && (
                   <div className="flex items-start gap-5">
-                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                      <Globe size={20} className="text-amber-400" />
+                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                      <Globe size={20} className="text-[#2D59B2]" />
                     </div>
 
                     <a
                       href={footer.website}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-white/85 leading-8 pt-1 break-all hover:text-amber-400 transition"
+                      className="text-slate-700 leading-8 pt-1 break-all hover:text-[#2D59B2] transition"
                     >
                       {footer.website
                         .replace(/^https?:\/\//, "")
@@ -1407,7 +1377,7 @@ export default function CollegePage() {
                 {/* NO CONTACT INFORMATION */}
 
                     {!hasContactDetails && (
-                      <p className="text-white/50 leading-7">
+                      <p className="text-slate-500 leading-7">
                         Contact information will be updated soon.
                       </p>
                     )}
@@ -1415,7 +1385,7 @@ export default function CollegePage() {
                 </div>
 
                 <nav aria-label="Footer navigation">
-                  <h3 className="text-xl font-semibold text-amber-400">
+                  <h3 className="text-xl font-semibold text-[#2D59B2]">
                     Explore
                   </h3>
 
@@ -1428,7 +1398,7 @@ export default function CollegePage() {
                       <a
                         key={label}
                         href={href}
-                        className="text-white/85 hover:text-amber-400 transition"
+                        className="text-slate-700 hover:text-[#2D59B2] transition"
                       >
                         {label}
                       </a>
@@ -1442,12 +1412,12 @@ export default function CollegePage() {
               COPYRIGHT
           ====================================================== */}
 
-          <div className="border-t border-white/10 mt-14 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p className="text-sm text-white/50">
+          <div className="border-t border-slate-200 mt-14 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p className="text-sm text-slate-500">
               © {new Date().getFullYear()} {college.name}. All rights reserved.
             </p>
 
-            <p className="text-sm text-white/40">Powered by College Catalogue</p>
+            <p className="text-sm text-slate-400">Powered by College Catalogue</p>
           </div>
         </div>
       </footer>
