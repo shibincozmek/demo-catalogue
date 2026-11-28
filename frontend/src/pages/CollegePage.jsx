@@ -15,6 +15,8 @@ import {
   Phone,
   Mail,
   Globe,
+  Menu,
+  X,
 } from "lucide-react";
 
 import { collegeDemoData } from "../data/collegeData";
@@ -389,6 +391,239 @@ function SocialLink({ href, label, children }) {
     >
       {children}
     </a>
+  );
+}
+
+/* ------------------------------------------------------------------
+   NAVBAR
+   - Transparent-white at the top, frosted glass + shadow on scroll
+   - Header and logo shrink slightly once the page is scrolled
+   - Active link follows the section currently in view (scrollspy)
+   - Mobile: hamburger with an animated dropdown panel
+------------------------------------------------------------------ */
+
+function Navbar({ college, links, ctaHref }) {
+  const [scrolled, setScrolled] = useState(
+    () => typeof window !== "undefined" && window.scrollY > 8
+  );
+
+  const [open, setOpen] = useState(false);
+
+  const [activeId, setActiveId] = useState("home");
+
+  const idsKey = links.map((link) => link.id).join(",");
+
+  // Smooth scrolling for in-page anchors.
+  useEffect(() => {
+    const root = document.documentElement;
+    const previous = root.style.scrollBehavior;
+
+    root.style.scrollBehavior = "smooth";
+
+    return () => {
+      root.style.scrollBehavior = previous;
+    };
+  }, []);
+
+  // Style change on scroll.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Highlight the section that is currently in view.
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveId(entry.target.id);
+          }
+        });
+      },
+      { rootMargin: "-45% 0px -50% 0px", threshold: 0 }
+    );
+
+    idsKey.split(",").forEach((id) => {
+      const node = document.getElementById(id);
+
+      if (node) observer.observe(node);
+    });
+
+    return () => observer.disconnect();
+  }, [idsKey]);
+
+  // Close the mobile menu with Escape or when resizing to desktop.
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    const onResize = () => {
+      if (window.innerWidth >= 1024) setOpen(false);
+    };
+
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  return (
+    <header
+      className={`sticky top-0 z-50 border-b transition-all duration-300 ${
+        scrolled || open
+          ? "bg-white/85 backdrop-blur-xl border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.07)]"
+          : "bg-white border-transparent"
+      }`}
+    >
+      <div
+        className={`max-w-7xl mx-auto px-5 lg:px-8 flex items-center justify-between gap-6 transition-all duration-300 ${
+          scrolled ? "h-[72px]" : "h-24"
+        }`}
+      >
+        {/* LOGO */}
+
+        <a
+          href="#home"
+          aria-label={`${college.name} home`}
+          onClick={() => setOpen(false)}
+          className="flex items-center gap-3 min-w-0"
+        >
+          {college.logo ? (
+            <img
+              src={college.logo}
+              alt={college.name}
+              className={`w-auto max-w-[220px] sm:max-w-[250px] object-contain shrink-0 transition-all duration-300 ${
+                scrolled ? "h-11 sm:h-14" : "h-14 sm:h-20"
+              }`}
+            />
+          ) : (
+            <>
+              <span className="w-11 h-11 rounded-xl bg-[#2D59B2] text-white flex items-center justify-center shrink-0">
+                <GraduationCap size={24} />
+              </span>
+
+              <span className="font-bold text-lg text-slate-900 truncate">
+                {college.name}
+              </span>
+            </>
+          )}
+        </a>
+
+        {/* DESKTOP LINKS */}
+
+        <nav
+          aria-label="Primary"
+          className="hidden lg:flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-50/70 p-1"
+        >
+          {links.map((link) => {
+            const isActive = activeId === link.id;
+
+            return (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                aria-current={isActive ? "true" : undefined}
+                className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
+                  isActive
+                    ? "bg-white text-[#2D59B2] shadow-sm ring-1 ring-slate-200"
+                    : "text-slate-600 hover:text-[#2D59B2] hover:bg-white/70"
+                }`}
+              >
+                {link.label}
+              </a>
+            );
+          })}
+        </nav>
+
+        {/* ACTIONS */}
+
+        <div className="flex items-center gap-3">
+          <a
+            href={ctaHref}
+            className="group hidden sm:inline-flex items-center gap-2 bg-[#2D59B2] text-white pl-5 pr-4 py-2.5 rounded-full text-sm font-semibold shadow-md shadow-blue-900/15 hover:bg-[#234990] hover:shadow-lg hover:shadow-blue-900/20 transition-all duration-300"
+          >
+            Explore Courses
+            <ArrowRight
+              size={16}
+              className="transition-transform duration-300 group-hover:translate-x-1"
+            />
+          </a>
+
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            className="lg:hidden w-11 h-11 flex items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:border-[#2D59B2] hover:text-[#2D59B2] transition"
+          >
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
+      </div>
+
+      {/* MOBILE MENU */}
+
+      <div
+        id="mobile-menu"
+        className={`lg:hidden grid transition-[grid-template-rows] duration-300 ease-out ${
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        }`}
+      >
+        <div className="overflow-hidden">
+          <nav
+            aria-label="Mobile"
+            className="px-5 pb-6 pt-2 flex flex-col gap-1"
+          >
+            {links.map((link) => {
+              const isActive = activeId === link.id;
+
+              return (
+                <a
+                  key={link.id}
+                  href={`#${link.id}`}
+                  tabIndex={open ? 0 : -1}
+                  onClick={() => setOpen(false)}
+                  aria-current={isActive ? "true" : undefined}
+                  className={`flex items-center justify-between px-4 py-3.5 rounded-xl text-base font-semibold transition ${
+                    isActive
+                      ? "bg-blue-50 text-[#2D59B2]"
+                      : "text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  {link.label}
+
+                  <ArrowRight
+                    size={17}
+                    className={isActive ? "opacity-100" : "opacity-30"}
+                  />
+                </a>
+              );
+            })}
+
+            <a
+              href={ctaHref}
+              tabIndex={open ? 0 : -1}
+              onClick={() => setOpen(false)}
+              className="mt-3 inline-flex items-center justify-center gap-2 bg-[#2D59B2] text-white px-5 py-3.5 rounded-xl text-base font-semibold hover:bg-[#234990] transition"
+            >
+              Explore Courses
+              <ArrowRight size={18} />
+            </a>
+          </nav>
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -934,6 +1169,20 @@ export default function CollegePage() {
     );
   }
 
+  /* --------------------------------------------------------------
+     NAVBAR LINKS (only sections that actually exist on the page)
+  -------------------------------------------------------------- */
+
+  const navLinks = [
+    { id: "home", label: "Home" },
+    { id: "about", label: "About" },
+    courses.length > 0 && { id: "courses", label: "Courses" },
+    achievements.length > 0 && { id: "achievements", label: "Achievements" },
+    { id: "gallery", label: "Gallery" },
+  ].filter(Boolean);
+
+  const ctaHref = courses.length > 0 ? "#courses" : "#about";
+
   /* ----------------------------------------------------------------
      PAGE
   ---------------------------------------------------------------- */
@@ -944,54 +1193,7 @@ export default function CollegePage() {
           NAVBAR
       ========================================================== */}
 
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-5 lg:px-8 h-24 flex items-center justify-between">
-          <a
-            href="#home"
-            aria-label={`${college.name} home`}
-            className="flex items-center min-w-0"
-          >
-            {college.logo ? (
-              <img
-                src={college.logo}
-                alt={college.name}
-                className="h-16 sm:h-20 w-auto max-w-[250px] object-contain shrink-0"
-              />
-            ) : (
-              <GraduationCap
-                size={42}
-                className="text-[#2D59B2] shrink-0"
-              />
-            )}
-          </a>
-
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-600">
-            {[
-              ["Home", "#home"],
-              ["About", "#about"],
-              ["Courses", "#courses"],
-              ["Achievements", "#achievements"],
-              ["Gallery", "#gallery"],
-            ].map(([label, href]) => (
-              <a
-                key={label}
-                href={href}
-                className="hover:text-[#2D59B2] transition"
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-
-          <a
-            href="#courses"
-            className="hidden sm:inline-flex items-center gap-2 bg-[#2D59B2] text-white px-5 py-3 rounded-lg text-sm font-semibold hover:bg-[#234990] transition"
-          >
-            Explore Courses
-            <ArrowRight size={16} />
-          </a>
-        </div>
-      </header>
+      <Navbar college={college} links={navLinks} ctaHref={ctaHref} />
 
       {/* ==========================================================
           HERO
@@ -1015,7 +1217,6 @@ export default function CollegePage() {
             <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold leading-[1.12] tracking-tight text-slate-900 mt-7">
               {college.heroTitle || `Shape Your Future With ${college.name}`}
             </h1>
-
           </div>
         </div>
       </section>
@@ -1024,7 +1225,7 @@ export default function CollegePage() {
           ABOUT
       ========================================================== */}
 
-      <section id="about" className="py-20 lg:py-28">
+      <section id="about" className="scroll-mt-20 py-20 lg:py-28">
         <div className="max-w-7xl mx-auto px-5 lg:px-8">
           <SectionHeading
             eyebrow="Get to know us"
@@ -1073,7 +1274,7 @@ export default function CollegePage() {
       ========================================================== */}
 
       {achievements.length > 0 && (
-        <section id="achievements" className="py-20 bg-slate-50">
+        <section id="achievements" className="scroll-mt-20 py-20 bg-slate-50">
           <div className="max-w-7xl mx-auto px-5 lg:px-8">
             <SectionHeading
               eyebrow="Our accomplishments"
@@ -1112,7 +1313,7 @@ export default function CollegePage() {
       ========================================================== */}
 
       {courses.length > 0 && (
-        <section id="courses" className="py-20 lg:py-28">
+        <section id="courses" className="scroll-mt-20 py-20 lg:py-28">
           <div className="max-w-7xl mx-auto px-5 lg:px-8">
             <SectionHeading
               eyebrow="Academic opportunities"
@@ -1162,7 +1363,10 @@ export default function CollegePage() {
           GALLERY
       ========================================================== */}
 
-      <section id="gallery" className="py-20 lg:py-28 bg-slate-50">
+      <section
+        id="gallery"
+        className="scroll-mt-20 py-20 lg:py-28 bg-slate-50"
+      >
         <div className="max-w-7xl mx-auto px-5 lg:px-8">
           <SectionHeading
             eyebrow="Life on campus"
@@ -1287,124 +1491,126 @@ export default function CollegePage() {
             </div>
 
             {/* ====================================================
-                RIGHT: FIND US
+                RIGHT: FIND US + EXPLORE
             ==================================================== */}
 
             <div className="grid sm:grid-cols-[minmax(0,320px)_auto] gap-6">
               <div>
-                <h3 className="text-xl font-semibold text-[#2D59B2]">Find us</h3>
+                <h3 className="text-xl font-semibold text-[#2D59B2]">
+                  Find us
+                </h3>
 
                 <div className="mt-7 space-y-7">
-                {/* ADDRESS */}
+                  {/* ADDRESS */}
 
-                {footer.address && (
-                  <div className="flex items-start gap-5">
-                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                      <MapPin size={20} className="text-[#2D59B2]" />
-                    </div>
+                  {footer.address && (
+                    <div className="flex items-start gap-5">
+                      <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                        <MapPin size={20} className="text-[#2D59B2]" />
+                      </div>
 
-                    <p className="text-slate-700 leading-8 pt-1 whitespace-pre-line">
-                      {footer.address}
-                    </p>
-                  </div>
-                )}
-
-                {/* PHONES */}
-
-                {footer.phones.length > 0 && (
-                  <div className="flex items-start gap-5">
-                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                      <Phone size={20} className="text-[#2D59B2]" />
-                    </div>
-
-                    <div className="pt-1 flex flex-col">
-                      {footer.phones.map((phone) => (
-                        <a
-                          key={phone}
-                          href={`tel:${phone.replace(/\s+/g, "")}`}
-                          className="text-slate-700 leading-9 hover:text-[#2D59B2] transition"
-                        >
-                          {phone}
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* EMAILS */}
-
-                {footer.emails.length > 0 && (
-                  <div className="flex items-start gap-5">
-                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                      <Mail size={20} className="text-[#2D59B2]" />
-                    </div>
-
-                    <div className="pt-1 flex flex-col">
-                      {footer.emails.map((email) => (
-                        <a
-                          key={email}
-                          href={`mailto:${email}`}
-                          className="text-slate-700 leading-9 break-all hover:text-[#2D59B2] transition"
-                        >
-                          {email}
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* WEBSITE */}
-
-                {footer.website && (
-                  <div className="flex items-start gap-5">
-                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                      <Globe size={20} className="text-[#2D59B2]" />
-                    </div>
-
-                    <a
-                      href={footer.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-slate-700 leading-8 pt-1 break-all hover:text-[#2D59B2] transition"
-                    >
-                      {footer.website
-                        .replace(/^https?:\/\//, "")
-                        .replace(/\/$/, "")}
-                    </a>
-                  </div>
-                )}
-
-                {/* NO CONTACT INFORMATION */}
-
-                    {!hasContactDetails && (
-                      <p className="text-slate-500 leading-7">
-                        Contact information will be updated soon.
+                      <p className="text-slate-700 leading-8 pt-1 whitespace-pre-line">
+                        {footer.address}
                       </p>
-                    )}
-                  </div>
-                </div>
+                    </div>
+                  )}
 
-                <nav aria-label="Footer navigation">
-                  <h3 className="text-xl font-semibold text-[#2D59B2]">
-                    Explore
-                  </h3>
+                  {/* PHONES */}
 
-                  <div className="mt-7 flex flex-col items-start gap-4">
-                    {[
-                      ["Home", "#home"],
-                      ["About", "#about"],
-                      ["Achievements", "#achievements"],
-                    ].map(([label, href]) => (
+                  {footer.phones.length > 0 && (
+                    <div className="flex items-start gap-5">
+                      <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                        <Phone size={20} className="text-[#2D59B2]" />
+                      </div>
+
+                      <div className="pt-1 flex flex-col">
+                        {footer.phones.map((phone) => (
+                          <a
+                            key={phone}
+                            href={`tel:${phone.replace(/\s+/g, "")}`}
+                            className="text-slate-700 leading-9 hover:text-[#2D59B2] transition"
+                          >
+                            {phone}
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* EMAILS */}
+
+                  {footer.emails.length > 0 && (
+                    <div className="flex items-start gap-5">
+                      <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                        <Mail size={20} className="text-[#2D59B2]" />
+                      </div>
+
+                      <div className="pt-1 flex flex-col">
+                        {footer.emails.map((email) => (
+                          <a
+                            key={email}
+                            href={`mailto:${email}`}
+                            className="text-slate-700 leading-9 break-all hover:text-[#2D59B2] transition"
+                          >
+                            {email}
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* WEBSITE */}
+
+                  {footer.website && (
+                    <div className="flex items-start gap-5">
+                      <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                        <Globe size={20} className="text-[#2D59B2]" />
+                      </div>
+
                       <a
-                        key={label}
-                        href={href}
-                        className="text-slate-700 hover:text-[#2D59B2] transition"
+                        href={footer.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-slate-700 leading-8 pt-1 break-all hover:text-[#2D59B2] transition"
                       >
-                        {label}
+                        {footer.website
+                          .replace(/^https?:\/\//, "")
+                          .replace(/\/$/, "")}
                       </a>
-                    ))}
-                  </div>
-                </nav>
+                    </div>
+                  )}
+
+                  {/* NO CONTACT INFORMATION */}
+
+                  {!hasContactDetails && (
+                    <p className="text-slate-500 leading-7">
+                      Contact information will be updated soon.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <nav aria-label="Footer navigation">
+                <h3 className="text-xl font-semibold text-[#2D59B2]">
+                  Explore
+                </h3>
+
+                <div className="mt-7 flex flex-col items-start gap-4">
+                  {[
+                    ["Home", "#home"],
+                    ["About", "#about"],
+                    ["Achievements", "#achievements"],
+                  ].map(([label, href]) => (
+                    <a
+                      key={label}
+                      href={href}
+                      className="text-slate-700 hover:text-[#2D59B2] transition"
+                    >
+                      {label}
+                    </a>
+                  ))}
+                </div>
+              </nav>
             </div>
           </div>
 
