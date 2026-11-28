@@ -7,6 +7,7 @@ from .views import (
     cm_login,
     cm_me,
     cm_college,
+    cm_footer,
     cm_achievements,
     cm_delete_achievement,
     cm_gallery_categories,
@@ -33,6 +34,9 @@ urlpatterns = [
 
     # CM college details
     path("cm/college/", cm_college, name="cm-college"),
+
+    # CM footer details
+    path("cm/footer/", cm_footer, name="cm-footer"),
 
     # CM achievements
     path("cm/achievements/", cm_achievements, name="cm-achievements"),

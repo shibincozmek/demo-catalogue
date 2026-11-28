@@ -19,6 +19,9 @@ import {
   Target,
   Eye,
   ChevronRight,
+  Phone,
+  Mail,
+  Globe,
 } from "lucide-react";
 
 import { collegeDemoData } from "../data/collegeData";
@@ -366,6 +369,53 @@ const mergeCollegeData = (
 };
 
 /* ------------------------------------------------------------------
+   FOOTER HELPERS
+------------------------------------------------------------------ */
+
+const getFooterDetails = (college) => {
+  const footer = college?.footer;
+
+  return {
+    address: footer?.full_address || "",
+    phone: footer?.contact_number || "",
+    email: footer?.contact_email || "",
+    website: footer?.website || "",
+
+    description:
+      footer?.footer_description ||
+      `Discover academic opportunities, campus life and the experiences that shape your future at ${
+        college?.name || "our college"
+      }.`,
+
+    instagram: footer?.instagram_url || "",
+    facebook: footer?.facebook_url || "",
+    twitter: footer?.twitter_url || "",
+    linkedin: footer?.linkedin_url || "",
+  };
+};
+
+/* ------------------------------------------------------------------
+   SOCIAL LINK
+------------------------------------------------------------------ */
+
+function SocialLink({ href, label, children }) {
+  if (!href) return null;
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className="w-10 h-10 flex items-center justify-center rounded-full border border-white/15 text-slate-300 hover:bg-white hover:text-[#14213d] hover:border-white transition duration-300"
+    >
+      {children}
+    </a>
+  );
+}
+
+/* ------------------------------------------------------------------
    REDUCED MOTION
 ------------------------------------------------------------------ */
 
@@ -536,6 +586,7 @@ function CollageTile({
       </div>
 
       {/* CATEGORY AND DESCRIPTION */}
+
       <div className="absolute inset-x-0 bottom-0 z-10 p-3 sm:p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition duration-300">
         {category && (
           <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.16em] text-white/80">
@@ -868,6 +919,29 @@ export default function CollegePage() {
   const gallery = college?.gallery || [];
 
   /* --------------------------------------------------------------
+     FOOTER DATA
+  -------------------------------------------------------------- */
+
+  const footer = useMemo(
+    () => getFooterDetails(college),
+    [college]
+  );
+
+  const hasContactDetails = Boolean(
+    footer.address ||
+    footer.phone ||
+    footer.email ||
+    footer.website
+  );
+
+  const hasSocialLinks = Boolean(
+    footer.instagram ||
+    footer.facebook ||
+    footer.twitter ||
+    footer.linkedin
+  );
+
+  /* --------------------------------------------------------------
      CATEGORY FILTER OPTIONS
 
      Only use valid backend categories.
@@ -878,7 +952,10 @@ export default function CollegePage() {
     const unique = new Map();
 
     galleryCategories.forEach((category) => {
-      if (!category?.id || !isValidCategoryName(category.name)) {
+      if (
+        !category?.id ||
+        !isValidCategoryName(category.name)
+      ) {
         return;
       }
 
@@ -1344,15 +1421,22 @@ export default function CollegePage() {
       <footer className="bg-[#14213d] text-white">
         <div className="max-w-7xl mx-auto px-5 lg:px-8 py-14">
 
-          <div className="grid md:grid-cols-2 gap-10">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-12">
+
+            {/* COLLEGE INFORMATION */}
 
             <div>
               <div className="flex items-center gap-3">
-                {college.logo && (
+                {college.logo ? (
                   <img
                     src={college.logo}
-                    alt={college.name}
+                    alt={`${college.name} logo`}
                     className="w-12 h-12 object-contain bg-white rounded-lg p-1"
+                  />
+                ) : (
+                  <GraduationCap
+                    size={36}
+                    className="text-white"
                   />
                 )}
 
@@ -1361,45 +1445,196 @@ export default function CollegePage() {
                 </h2>
               </div>
 
-              <p className="text-slate-300 leading-7 mt-5 max-w-md">
-                Discover academic opportunities, campus life and the experiences that shape your future.
+              <p className="text-slate-300 leading-7 mt-5 max-w-md whitespace-pre-line">
+                {footer.description}
               </p>
+
+              {/* SOCIAL LINKS */}
+
+              {hasSocialLinks && (
+                <div className="mt-7">
+                  <h3 className="font-semibold text-sm mb-4">
+                    Follow Us
+                  </h3>
+
+                  <div className="flex items-center gap-3">
+
+                    <SocialLink
+                      href={footer.instagram}
+                      label="Instagram"
+                    >
+                      <Globe size={18} />
+                    </SocialLink>
+
+                    <SocialLink
+                      href={footer.facebook}
+                      label="Facebook"
+                    >
+                      <Globe size={18} />
+                    </SocialLink>
+
+                    <SocialLink
+                      href={footer.twitter}
+                      label="X / Twitter"
+                    >
+                      <span className="font-bold text-sm">
+                        X
+                      </span>
+                    </SocialLink>
+
+                    <SocialLink
+                      href={footer.linkedin}
+                      label="LinkedIn"
+                    >
+                      <Globe size={18} />
+                    </SocialLink>
+
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div className="md:text-right">
+            {/* CONTACT INFORMATION */}
+
+            <div>
+              <h3 className="font-bold text-lg">
+                Contact Us
+              </h3>
+
+              <div className="flex flex-col gap-5 mt-6 text-sm text-slate-300">
+
+                {footer.address && (
+                  <div className="flex items-start gap-3">
+                    <MapPin
+                      size={19}
+                      className="text-blue-300 shrink-0 mt-0.5"
+                    />
+
+                    <p className="leading-7 whitespace-pre-line">
+                      {footer.address}
+                    </p>
+                  </div>
+                )}
+
+                {footer.phone && (
+                  <a
+                    href={`tel:${footer.phone.replace(/\s+/g, "")}`}
+                    className="flex items-center gap-3 hover:text-white transition"
+                  >
+                    <Phone
+                      size={18}
+                      className="text-blue-300 shrink-0"
+                    />
+
+                    <span>{footer.phone}</span>
+                  </a>
+                )}
+
+                {footer.email && (
+                  <a
+                    href={`mailto:${footer.email}`}
+                    className="flex items-center gap-3 hover:text-white transition break-all"
+                  >
+                    <Mail
+                      size={18}
+                      className="text-blue-300 shrink-0"
+                    />
+
+                    <span>{footer.email}</span>
+                  </a>
+                )}
+
+                {footer.website && (
+                  <a
+                    href={footer.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 hover:text-white transition break-all"
+                  >
+                    <Globe
+                      size={18}
+                      className="text-blue-300 shrink-0"
+                    />
+
+                    <span>
+                      {footer.website
+                        .replace(/^https?:\/\//, "")
+                        .replace(/\/$/, "")}
+                    </span>
+                  </a>
+                )}
+
+                {!hasContactDetails && (
+                  <p className="text-slate-400 leading-7">
+                    Contact information will be updated soon.
+                  </p>
+                )}
+
+              </div>
+            </div>
+
+            {/* QUICK LINKS */}
+
+            <div>
               <h3 className="font-bold text-lg">
                 Explore
               </h3>
 
-              <div className="flex flex-col md:items-end gap-3 mt-5 text-sm text-slate-300">
-                <a href="#about" className="hover:text-white">
+              <div className="flex flex-col gap-4 mt-6 text-sm text-slate-300">
+
+                <a
+                  href="#home"
+                  className="hover:text-white transition"
+                >
+                  Home
+                </a>
+
+                <a
+                  href="#about"
+                  className="hover:text-white transition"
+                >
                   About Us
                 </a>
 
-                <a href="#courses" className="hover:text-white">
+                <a
+                  href="#courses"
+                  className="hover:text-white transition"
+                >
                   Courses
                 </a>
 
-                <a href="#achievements" className="hover:text-white">
+                <a
+                  href="#achievements"
+                  className="hover:text-white transition"
+                >
                   Achievements
                 </a>
 
-                <a href="#gallery" className="hover:text-white">
+                <a
+                  href="#gallery"
+                  className="hover:text-white transition"
+                >
                   Gallery
                 </a>
+
               </div>
             </div>
 
           </div>
 
+          {/* COPYRIGHT */}
+
           <div className="border-t border-white/10 mt-12 pt-6 text-sm text-slate-400 flex flex-col sm:flex-row justify-between gap-3">
+
             <p>
-              © {new Date().getFullYear()} {college.name}. All rights reserved.
+              © {new Date().getFullYear()} {college.name}.
+              All rights reserved.
             </p>
 
             <p>
               Powered by College Catalogue
             </p>
+
           </div>
 
         </div>

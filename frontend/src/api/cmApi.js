@@ -22,6 +22,15 @@ export const cmApi = {
       body: JSON.stringify(data),
     }),
 
+  getFooter: () =>
+    apiRequest("/cm/footer/"),
+
+  updateFooter: (data) =>
+    apiRequest("/cm/footer/", {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+
   getAchievements: () =>
     apiRequest("/cm/achievements/"),
 

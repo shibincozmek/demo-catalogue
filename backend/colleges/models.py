@@ -226,3 +226,46 @@ class GalleryItem(models.Model):
 
     def __str__(self):
         return self.title or f"{self.college.name} Gallery Image"
+
+
+class CollegeFooter(models.Model):
+    college = models.OneToOneField(
+        College,
+        on_delete=models.CASCADE,
+        related_name="footer"
+    )
+
+    # Contact information
+    full_address = models.TextField(blank=True)
+
+    contact_number = models.CharField(
+        max_length=20,
+        blank=True
+    )
+
+    contact_email = models.EmailField(blank=True)
+
+    website = models.URLField(blank=True)
+
+    # Footer description
+    footer_description = models.TextField(blank=True)
+
+    # Social media links
+    instagram_url = models.URLField(blank=True)
+
+    facebook_url = models.URLField(blank=True)
+
+    twitter_url = models.URLField(blank=True)
+
+    linkedin_url = models.URLField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "College Footer"
+        verbose_name_plural = "College Footers"
+
+    def __str__(self):
+        return f"{self.college.name} - Footer"

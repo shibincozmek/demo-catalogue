@@ -6,6 +6,7 @@ from .models import (
     Achievement,
     GalleryCategory,
     GalleryItem,
+    CollegeFooter,
 )
 
 
@@ -16,6 +17,7 @@ from .models import (
 class AchievementSerializer(serializers.ModelSerializer):
     class Meta:
         model = Achievement
+
         fields = [
             "id",
             "title",
@@ -25,6 +27,7 @@ class AchievementSerializer(serializers.ModelSerializer):
             "display_order",
             "is_active",
         ]
+
         read_only_fields = ["id"]
 
 
@@ -35,6 +38,7 @@ class AchievementSerializer(serializers.ModelSerializer):
 class GalleryCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = GalleryCategory
+
         fields = [
             "id",
             "name",
@@ -42,6 +46,7 @@ class GalleryCategorySerializer(serializers.ModelSerializer):
             "display_order",
             "is_active",
         ]
+
         read_only_fields = [
             "id",
             "slug",
@@ -103,6 +108,37 @@ class GalleryItemSerializer(serializers.ModelSerializer):
 
 
 # ==========================================
+# COLLEGE FOOTER SERIALIZER
+# ==========================================
+
+class CollegeFooterSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = CollegeFooter
+
+        fields = [
+            "id",
+            "full_address",
+            "contact_number",
+            "contact_email",
+            "website",
+            "footer_description",
+            "instagram_url",
+            "facebook_url",
+            "twitter_url",
+            "linkedin_url",
+            "created_at",
+            "updated_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "created_at",
+            "updated_at",
+        ]
+
+
+# ==========================================
 # COLLEGE UPDATE SERIALIZER
 # ==========================================
 
@@ -135,6 +171,8 @@ class PublicCollegeSerializer(serializers.ModelSerializer):
 
     gallery_categories = serializers.SerializerMethodField()
 
+    footer = serializers.SerializerMethodField()
+
     class Meta:
         model = College
 
@@ -152,6 +190,7 @@ class PublicCollegeSerializer(serializers.ModelSerializer):
             "courses",
             "gallery",
             "gallery_categories",
+            "footer",
         ]
 
     def get_logo(self, obj):
@@ -208,4 +247,15 @@ class PublicCollegeSerializer(serializers.ModelSerializer):
         return GalleryCategorySerializer(
             items,
             many=True,
+        ).data
+
+    def get_footer(self, obj):
+        try:
+            footer = obj.footer
+        except CollegeFooter.DoesNotExist:
+            return None
+
+        return CollegeFooterSerializer(
+            footer,
+            context=self.context,
         ).data

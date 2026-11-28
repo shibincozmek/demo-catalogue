@@ -20,6 +20,7 @@ from .models import (
     Achievement,
     GalleryCategory,
     GalleryItem,
+    CollegeFooter,
 )
 
 from .serializers import (
@@ -28,6 +29,7 @@ from .serializers import (
     GalleryCategorySerializer,
     GalleryItemSerializer,
     CollegeUpdateSerializer,
+    CollegeFooterSerializer,
 )
 
 
@@ -280,6 +282,95 @@ def cm_college(request):
 
 
 # --------------------------------------------------
+# CM FOOTER DETAILS
+# GET / PATCH /api/cm/footer/
+# --------------------------------------------------
+
+@api_view(["GET", "PATCH"])
+@authentication_classes([TokenAuthentication])
+@permission_classes([IsAuthenticated])
+def cm_footer(request):
+    """
+    GET:
+        Retrieve the logged-in CM's college footer.
+
+    PATCH:
+        Update the logged-in CM's college footer.
+
+    The college is always determined from the authenticated user.
+    The frontend cannot choose or change the college.
+    """
+
+    college = get_manager_college(request)
+
+    if not college:
+        return Response(
+            {"message": "No college assigned."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    if not college.is_active:
+        return Response(
+            {"message": "This college is currently inactive."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    # Get the existing footer or create an empty one.
+    footer, created = CollegeFooter.objects.get_or_create(
+        college=college
+    )
+
+    # ----------------------------------------------
+    # GET: FETCH FOOTER DETAILS
+    # ----------------------------------------------
+
+    if request.method == "GET":
+
+        serializer = CollegeFooterSerializer(
+            footer,
+            context={"request": request},
+        )
+
+        return Response(
+            {
+                "message": "Footer details retrieved successfully.",
+                "footer": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    # ----------------------------------------------
+    # PATCH: UPDATE FOOTER DETAILS
+    # ----------------------------------------------
+
+    serializer = CollegeFooterSerializer(
+        footer,
+        data=request.data,
+        partial=True,
+        context={"request": request},
+    )
+
+    if serializer.is_valid():
+        serializer.save()
+
+        return Response(
+            {
+                "message": "Footer details updated successfully.",
+                "footer": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    return Response(
+        {
+            "message": "Please correct the footer information.",
+            "errors": serializer.errors,
+        },
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+
+# --------------------------------------------------
 # CM ACHIEVEMENTS
 # GET / POST /api/cm/achievements/
 # --------------------------------------------------
@@ -512,7 +603,6 @@ def cm_gallery(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    # Convert the selected category value to its ID.
     try:
         category_id = int(category_id)
     except (TypeError, ValueError):
@@ -521,8 +611,6 @@ def cm_gallery(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    # Retrieve the existing category.
-    # No category is created during image upload.
     category = get_gallery_category_by_id(
         college,
         category_id,
@@ -539,7 +627,6 @@ def cm_gallery(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    # Save the image under the selected category.
     gallery_image = GalleryItem.objects.create(
         college=college,
         category=category,

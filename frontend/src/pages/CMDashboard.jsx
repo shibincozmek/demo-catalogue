@@ -21,6 +21,10 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
+  Phone,
+  Mail,
+  Globe,
+  MapPinned,
 } from "lucide-react";
 
 import { cmApi } from "../api/cmApi";
@@ -29,6 +33,18 @@ const emptyAchievement = {
   title: "",
   value: "",
   description: "",
+};
+
+const emptyFooter = {
+  full_address: "",
+  contact_number: "",
+  contact_email: "",
+  website: "",
+  footer_description: "",
+  instagram_url: "",
+  facebook_url: "",
+  twitter_url: "",
+  linkedin_url: "",
 };
 
 const CMDashboard = () => {
@@ -69,6 +85,9 @@ const CMDashboard = () => {
   const [galleryCategory, setGalleryCategory] = useState("");
   const [galleryDescription, setGalleryDescription] = useState("");
 
+  // FOOTER
+  const [footer, setFooter] = useState(emptyFooter);
+
   // ==========================================
   // MESSAGE HELPERS
   // ==========================================
@@ -94,11 +113,13 @@ const CMDashboard = () => {
           achievementData,
           galleryData,
           categoryData,
+          footerData,
         ] = await Promise.all([
           cmApi.getProfile(),
           cmApi.getAchievements(),
           cmApi.getGallery(),
           cmApi.getCategories(),
+          cmApi.getFooter(),
         ]);
 
         if (cancelled) return;
@@ -137,6 +158,14 @@ const CMDashboard = () => {
             })
           )
         );
+
+        // Footer API returns { message, footer: {...} }
+        const footerDetails = footerData?.footer || footerData;
+
+        setFooter({
+          ...emptyFooter,
+          ...(footerDetails || {}),
+        });
       } catch (error) {
         console.error("Dashboard loading error:", error);
 
@@ -202,6 +231,53 @@ const CMDashboard = () => {
 
       setActionError(
         error.message || "Unable to save college information."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ==========================================
+  // FOOTER FIELD HANDLER
+  // ==========================================
+
+  const handleFooterChange = (e) => {
+    const { name, value } = e.target;
+
+    setFooter((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  };
+
+  // ==========================================
+  // SAVE FOOTER
+  // ==========================================
+
+  const handleSaveFooter = async (e) => {
+    e.preventDefault();
+
+    try {
+      setSaving(true);
+      clearMessages();
+
+      const response = await cmApi.updateFooter(footer);
+
+      const updatedFooter = response?.footer || response;
+
+      setFooter({
+        ...emptyFooter,
+        ...updatedFooter,
+      });
+
+      setSuccessMessage(
+        "Footer information saved successfully."
+      );
+    } catch (error) {
+      console.error("Footer save error:", error);
+
+      setActionError(
+        error.message || "Unable to save footer information."
       );
     } finally {
       setSaving(false);
@@ -436,6 +512,11 @@ const CMDashboard = () => {
       label: "Gallery",
       icon: Images,
     },
+    {
+      id: "footer",
+      label: "Footer Management",
+      icon: Globe,
+    },
   ];
 
   const sectionTitle = {
@@ -443,7 +524,18 @@ const CMDashboard = () => {
     about: "About Your College",
     achievements: "College Achievements",
     gallery: "College Gallery",
+    footer: "Footer Management",
   };
+
+  // ==========================================
+  // REUSABLE FOOTER INPUT
+  // ==========================================
+
+  const footerInputClass =
+    "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#2D59B2] focus:ring-4 focus:ring-blue-50";
+
+  const footerLabelClass =
+    "block text-sm font-semibold text-slate-700 mb-2";
 
   // ==========================================
   // LOADING SCREEN
@@ -702,7 +794,7 @@ const CMDashboard = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
 
                 {[
                   {
@@ -722,6 +814,12 @@ const CMDashboard = () => {
                     count: `${gallery.length} Uploaded`,
                     icon: Images,
                     section: "gallery",
+                  },
+                  {
+                    title: "Footer Details",
+                    count: footer.full_address ? "Added" : "Pending",
+                    icon: Globe,
+                    section: "footer",
                   },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -904,8 +1002,6 @@ const CMDashboard = () => {
                 </button>
               </div>
 
-              {/* ADD ACHIEVEMENT FORM */}
-
               {showAchievementForm && (
                 <form
                   onSubmit={handleAddAchievement}
@@ -1004,8 +1100,6 @@ const CMDashboard = () => {
                 </form>
               )}
 
-              {/* ACHIEVEMENT LIST */}
-
               {achievements.length === 0 ? (
                 <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center">
                   <Award
@@ -1068,8 +1162,6 @@ const CMDashboard = () => {
           {activeSection === "gallery" && (
             <div className="space-y-6">
 
-              {/* UPLOAD FORM */}
-
               <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7">
 
                 <div className="mb-6">
@@ -1083,8 +1175,6 @@ const CMDashboard = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-
-                  {/* CATEGORY */}
 
                   <div>
                     <label className="block text-sm font-semibold mb-2">
@@ -1119,8 +1209,6 @@ const CMDashboard = () => {
                     )}
                   </div>
 
-                  {/* DESCRIPTION */}
-
                   <div>
                     <label className="block text-sm font-semibold mb-2">
                       Short Image Description
@@ -1142,8 +1230,6 @@ const CMDashboard = () => {
                     </p>
                   </div>
                 </div>
-
-                {/* UPLOAD BUTTON */}
 
                 <div className="mt-5">
                   <label
@@ -1191,8 +1277,6 @@ const CMDashboard = () => {
                 </div>
               </div>
 
-              {/* GALLERY LIST */}
-
               <div className="bg-white border border-slate-200 rounded-2xl p-6">
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -1206,8 +1290,6 @@ const CMDashboard = () => {
                       {gallery.length} saved images
                     </p>
                   </div>
-
-                  {/* CATEGORY FILTER */}
 
                   <div className="flex flex-wrap gap-2">
                     {[
@@ -1233,8 +1315,6 @@ const CMDashboard = () => {
                   </div>
                 </div>
 
-                {/* EMPTY STATE */}
-
                 {filteredGallery.length === 0 ? (
                   <div className="border border-dashed border-slate-300 rounded-xl py-16 text-center">
                     <Images
@@ -1251,9 +1331,6 @@ const CMDashboard = () => {
                     </p>
                   </div>
                 ) : (
-
-                  /* IMAGE GRID */
-
                   <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
 
                     {filteredGallery.map((image) => (
@@ -1270,19 +1347,13 @@ const CMDashboard = () => {
 
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
 
-                          {/* CATEGORY */}
-
                           <p className="text-white/75 text-[10px] font-bold uppercase tracking-wider">
                             {image.category}
                           </p>
 
-                          {/* DESCRIPTION */}
-
                           <p className="text-white text-xs font-semibold truncate mt-1">
                             {image.description || image.title}
                           </p>
-
-                          {/* DELETE */}
 
                           <button
                             onClick={() =>
@@ -1309,6 +1380,445 @@ const CMDashboard = () => {
               </div>
             </div>
           )}
+
+          {/* =====================================
+              FOOTER MANAGEMENT
+          ===================================== */}
+
+          {activeSection === "footer" && (
+            <div className="space-y-6">
+
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
+
+                <div className="mb-7">
+                  <div className="w-12 h-12 rounded-xl bg-blue-50 text-[#2D59B2] flex items-center justify-center mb-4">
+                    <Globe size={23} />
+                  </div>
+
+                  <h2 className="font-bold text-lg text-slate-800">
+                    College Footer Information
+                  </h2>
+
+                  <p className="text-sm text-slate-500 mt-1 leading-relaxed">
+                    Manage the contact information and social media links
+                    displayed in the footer of your public college website.
+                  </p>
+                </div>
+
+                <form
+                  onSubmit={handleSaveFooter}
+                  className="space-y-8"
+                >
+
+                  {/* CONTACT INFORMATION */}
+
+                  <section>
+                    <div className="flex items-center gap-2 mb-5">
+                      <MapPinned
+                        size={19}
+                        className="text-[#2D59B2]"
+                      />
+
+                      <h3 className="font-bold text-slate-800">
+                        Contact Information
+                      </h3>
+                    </div>
+
+                    <div className="space-y-5">
+
+                      <div>
+                        <label className={footerLabelClass}>
+                          Full College Address
+                        </label>
+
+                        <textarea
+                          name="full_address"
+                          rows={3}
+                          value={footer.full_address}
+                          onChange={handleFooterChange}
+                          placeholder="Enter your complete college address..."
+                          className={footerInputClass + " resize-y"}
+                        />
+
+                        <p className="text-xs text-slate-400 mt-2">
+                          Enter the complete postal address, including
+                          city, district, state and PIN code.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                        <div>
+                          <label className={footerLabelClass}>
+                            Contact Number
+                          </label>
+
+                          <div className="relative">
+                            <Phone
+                              size={17}
+                              className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+
+                            <input
+                              type="tel"
+                              name="contact_number"
+                              value={footer.contact_number}
+                              onChange={handleFooterChange}
+                              placeholder="+91 9876543210"
+                              className={footerInputClass + " pl-11"}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className={footerLabelClass}>
+                            Contact Email
+                          </label>
+
+                          <div className="relative">
+                            <Mail
+                              size={17}
+                              className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+
+                            <input
+                              type="email"
+                              name="contact_email"
+                              value={footer.contact_email}
+                              onChange={handleFooterChange}
+                              placeholder="info@college.edu"
+                              className={footerInputClass + " pl-11"}
+                            />
+                          </div>
+                        </div>
+
+                      </div>
+
+                      <div>
+                        <label className={footerLabelClass}>
+                          College Website
+                          <span className="text-slate-400 font-normal ml-2">
+                            (Optional)
+                          </span>
+                        </label>
+
+                        <div className="relative">
+                          <Globe
+                            size={17}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                          />
+
+                          <input
+                            type="url"
+                            name="website"
+                            value={footer.website}
+                            onChange={handleFooterChange}
+                            placeholder="https://www.yourcollege.edu"
+                            className={footerInputClass + " pl-11"}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <div className="border-t border-slate-100" />
+
+                  {/* FOOTER DESCRIPTION */}
+
+                  <section>
+                    <div className="flex items-center gap-2 mb-5">
+                      <Building2
+                        size={19}
+                        className="text-[#2D59B2]"
+                      />
+
+                      <h3 className="font-bold text-slate-800">
+                        Footer Description
+                      </h3>
+                    </div>
+
+                    <div>
+                      <label className={footerLabelClass}>
+                        Short Description About Your College
+                      </label>
+
+                      <textarea
+                        name="footer_description"
+                        rows={4}
+                        value={footer.footer_description}
+                        onChange={handleFooterChange}
+                        placeholder="Write a short introduction that will appear in your college website footer..."
+                        className={footerInputClass + " resize-y"}
+                      />
+
+                      <p className="text-xs text-slate-400 mt-2">
+                        Keep this description concise. It will be displayed
+                        alongside your college contact details.
+                      </p>
+                    </div>
+                  </section>
+
+                  <div className="border-t border-slate-100" />
+
+                  {/* SOCIAL MEDIA */}
+
+                  <section>
+                    <div className="flex items-center gap-2 mb-2">
+                      <ExternalLink
+                        size={19}
+                        className="text-[#2D59B2]"
+                      />
+
+                      <h3 className="font-bold text-slate-800">
+                        Social Media Links
+                      </h3>
+                    </div>
+
+                    <p className="text-xs text-slate-500 mb-5">
+                      Add the full URL of each official college social
+                      media profile. Leave fields empty if not available.
+                    </p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                      <div>
+                        <label className={footerLabelClass}>
+                          Instagram
+                        </label>
+
+                        <div className="relative">
+                          <Globe
+                            size={17}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                          />
+
+                          <input
+                            type="url"
+                            name="instagram_url"
+                            value={footer.instagram_url}
+                            onChange={handleFooterChange}
+                            placeholder="https://www.instagram.com/yourcollege/"
+                            className={footerInputClass + " pl-11"}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className={footerLabelClass}>
+                          Facebook
+                        </label>
+
+                        <div className="relative">
+                          <Globe
+                            size={17}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                          />
+
+                          <input
+                            type="url"
+                            name="facebook_url"
+                            value={footer.facebook_url}
+                            onChange={handleFooterChange}
+                            placeholder="https://www.facebook.com/yourcollege/"
+                            className={footerInputClass + " pl-11"}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className={footerLabelClass}>
+                          X / Twitter
+                        </label>
+
+                        <div className="relative">
+                          <Globe
+                            size={17}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                          />
+
+                          <input
+                            type="url"
+                            name="twitter_url"
+                            value={footer.twitter_url}
+                            onChange={handleFooterChange}
+                            placeholder="https://x.com/yourcollege"
+                            className={footerInputClass + " pl-11"}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className={footerLabelClass}>
+                          LinkedIn
+                        </label>
+
+                        <div className="relative">
+                          <Globe
+                            size={17}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                          />
+
+                          <input
+                            type="url"
+                            name="linkedin_url"
+                            value={footer.linkedin_url}
+                            onChange={handleFooterChange}
+                            placeholder="https://www.linkedin.com/school/yourcollege/"
+                            className={footerInputClass + " pl-11"}
+                          />
+                        </div>
+                      </div>
+
+                    </div>
+                  </section>
+
+                  {/* SAVE BUTTON */}
+
+                  <div className="border-t border-slate-100 pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+                    <p className="text-xs text-slate-400">
+                      Changes will be reflected in your public college website footer.
+                    </p>
+
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="flex items-center justify-center gap-2 px-7 py-3 bg-[#2D59B2] text-white rounded-lg font-semibold text-sm hover:bg-[#234990] transition disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      {saving ? (
+                        <Loader2
+                          size={17}
+                          className="animate-spin"
+                        />
+                      ) : (
+                        <Save size={17} />
+                      )}
+
+                      {saving ? "Saving Footer..." : "Save Footer Details"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              {/* FOOTER PREVIEW */}
+
+              <div className="bg-slate-900 text-white rounded-2xl p-6 sm:p-8">
+                <p className="text-xs uppercase tracking-widest text-blue-300 font-bold mb-5">
+                  Information Preview
+                </p>
+
+                <h3 className="text-xl font-bold">
+                  {college.name}
+                </h3>
+
+                <p className="text-sm text-slate-300 mt-3 leading-relaxed">
+                  {footer.footer_description ||
+                    "Your college footer description will appear here."}
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-7">
+
+                  <div className="flex items-start gap-3">
+                    <MapPin
+                      size={18}
+                      className="text-blue-300 shrink-0 mt-0.5"
+                    />
+
+                    <p className="text-sm text-slate-300">
+                      {footer.full_address || "College address not added"}
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+
+                    <div className="flex items-center gap-3">
+                      <Phone
+                        size={17}
+                        className="text-blue-300 shrink-0"
+                      />
+
+                      <p className="text-sm text-slate-300">
+                        {footer.contact_number || "Contact number not added"}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <Mail
+                        size={17}
+                        className="text-blue-300 shrink-0"
+                      />
+
+                      <p className="text-sm text-slate-300 break-all">
+                        {footer.contact_email || "Email not added"}
+                      </p>
+                    </div>
+
+                    {footer.website && (
+                      <div className="flex items-center gap-3">
+                        <Globe
+                          size={17}
+                          className="text-blue-300 shrink-0"
+                        />
+
+                        <p className="text-sm text-slate-300 break-all">
+                          {footer.website}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-3 mt-7 pt-5 border-t border-white/10">
+
+                  {[
+                    {
+                      name: "Instagram",
+                      url: footer.instagram_url,
+                      Icon: Globe,
+                    },
+                    {
+                      name: "Facebook",
+                      url: footer.facebook_url,
+                      Icon: Globe,
+                    },
+                    {
+                      name: "X / Twitter",
+                      url: footer.twitter_url,
+                      Icon: Globe,
+                    },
+                    {
+                      name: "LinkedIn",
+                      url: footer.linkedin_url,
+                      Icon: Globe,
+                    },
+                  ]
+                    .filter((item) => item.url)
+                    .map(({ name, url, Icon }) => (
+                      <a
+                        key={name}
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white/10 text-sm text-slate-200 hover:bg-white/20 transition"
+                      >
+                        <Icon size={16} />
+                        {name}
+                      </a>
+                    ))}
+
+                  {!footer.instagram_url &&
+                    !footer.facebook_url &&
+                    !footer.twitter_url &&
+                    !footer.linkedin_url && (
+                      <p className="text-xs text-slate-400">
+                        Social media links will appear here once added.
+                      </p>
+                    )}
+                </div>
+              </div>
+            </div>
+          )}
+
         </main>
       </div>
     </div>
