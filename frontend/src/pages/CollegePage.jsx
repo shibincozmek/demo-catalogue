@@ -478,18 +478,19 @@ function Navbar({ college, links, ctaHref }) {
   }, []);
 
   return (
-    <header
-      className={`sticky top-0 z-50 border-b transition-all duration-300 ${
-        scrolled || open
-          ? "bg-white/85 backdrop-blur-xl border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.07)]"
-          : "bg-white border-transparent"
-      }`}
-    >
+    <header className="fixed inset-x-0 top-5 z-50 px-4">
       <div
-        className={`max-w-7xl mx-auto px-5 lg:px-8 flex items-center justify-between gap-6 transition-all duration-300 ${
-          scrolled ? "h-[72px]" : "h-24"
-        }`}
+        className={`max-w-7xl mx-auto border shadow-[0_12px_36px_rgba(8,20,45,0.14)] backdrop-blur-xl transition-all duration-300 ${
+          scrolled || open
+            ? "bg-white/90 border-white/70"
+            : "bg-white/75 border-white/55"
+        } ${open ? "rounded-[2rem]" : "rounded-full"}`}
       >
+        <div
+          className={`px-4 sm:px-7 flex items-center justify-between gap-4 transition-all duration-300 ${
+            scrolled ? "h-16" : "h-[76px]"
+          }`}
+        >
         {/* LOGO */}
 
         <a
@@ -502,8 +503,8 @@ function Navbar({ college, links, ctaHref }) {
             <img
               src={college.logo}
               alt={college.name}
-              className={`w-auto max-w-[220px] sm:max-w-[250px] object-contain shrink-0 transition-all duration-300 ${
-                scrolled ? "h-11 sm:h-14" : "h-14 sm:h-20"
+              className={`w-auto max-w-[160px] sm:max-w-[180px] object-contain shrink-0 transition-all duration-300 ${
+                scrolled ? "h-9 sm:h-10" : "h-10 sm:h-12"
               }`}
             />
           ) : (
@@ -523,7 +524,7 @@ function Navbar({ college, links, ctaHref }) {
 
         <nav
           aria-label="Primary"
-          className="hidden lg:flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-50/70 p-1"
+          className="hidden lg:flex items-center gap-7"
         >
           {links.map((link) => {
             const isActive = activeId === link.id;
@@ -533,10 +534,10 @@ function Navbar({ college, links, ctaHref }) {
                 key={link.id}
                 href={`#${link.id}`}
                 aria-current={isActive ? "true" : undefined}
-                className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
+                className={`py-2 text-[10px] uppercase tracking-[0.16em] font-bold transition-all duration-200 ${
                   isActive
-                    ? "bg-white text-[#2D59B2] shadow-sm ring-1 ring-slate-200"
-                    : "text-slate-600 hover:text-[#2D59B2] hover:bg-white/70"
+                    ? "text-[#2D59B2]"
+                    : "text-slate-700 hover:text-[#2D59B2]"
                 }`}
               >
                 {link.label}
@@ -550,13 +551,15 @@ function Navbar({ college, links, ctaHref }) {
         <div className="flex items-center gap-3">
           <a
             href={ctaHref}
-            className="group hidden sm:inline-flex items-center gap-2 bg-[#2D59B2] text-white pl-5 pr-4 py-2.5 rounded-full text-sm font-semibold shadow-md shadow-blue-900/15 hover:bg-[#234990] hover:shadow-lg hover:shadow-blue-900/20 transition-all duration-300"
+            className="group hidden sm:inline-flex items-center gap-2 bg-[#2D59B2] text-white pl-5 pr-3 py-2.5 rounded-full text-[10px] uppercase tracking-wider font-bold shadow-md shadow-blue-900/15 hover:bg-[#234990] hover:shadow-lg hover:shadow-blue-900/20 transition-all duration-300"
           >
-            Explore Courses
-            <ArrowRight
-              size={16}
-              className="transition-transform duration-300 group-hover:translate-x-1"
-            />
+            Contact Us
+            <span className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center">
+              <ArrowRight
+                size={15}
+                className="transition-transform duration-300 group-hover:translate-x-0.5"
+              />
+            </span>
           </a>
 
           <button
@@ -565,7 +568,7 @@ function Navbar({ college, links, ctaHref }) {
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
-            className="lg:hidden w-11 h-11 flex items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:border-[#2D59B2] hover:text-[#2D59B2] transition"
+            className="lg:hidden w-11 h-11 flex items-center justify-center rounded-full border border-slate-200 bg-white/70 text-slate-700 hover:border-[#2D59B2] hover:text-[#2D59B2] transition"
           >
             {open ? <X size={22} /> : <Menu size={22} />}
           </button>
@@ -573,7 +576,6 @@ function Navbar({ college, links, ctaHref }) {
       </div>
 
       {/* MOBILE MENU */}
-
       <div
         id="mobile-menu"
         className={`lg:hidden grid transition-[grid-template-rows] duration-300 ease-out ${
@@ -617,11 +619,12 @@ function Navbar({ college, links, ctaHref }) {
               onClick={() => setOpen(false)}
               className="mt-3 inline-flex items-center justify-center gap-2 bg-[#2D59B2] text-white px-5 py-3.5 rounded-xl text-base font-semibold hover:bg-[#234990] transition"
             >
-              Explore Courses
+              Contact Us
               <ArrowRight size={18} />
             </a>
           </nav>
         </div>
+      </div>
       </div>
     </header>
   );
@@ -1181,7 +1184,9 @@ export default function CollegePage() {
     { id: "gallery", label: "Gallery" },
   ].filter(Boolean);
 
-  const ctaHref = courses.length > 0 ? "#courses" : "#about";
+  const ctaHref = "#footer";
+  const heroTitle = college.heroTitle || `Shape Your Future With ${college.name}`;
+  const heroTitleParts = heroTitle.split(/(chapter|future)/i);
 
   /* ----------------------------------------------------------------
      PAGE
@@ -1205,14 +1210,14 @@ export default function CollegePage() {
 
 <section
   id="home"
-  className="relative overflow-hidden bg-gradient-to-br from-[#edf3ff] via-white to-[#f9f0f7]"
+  className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 text-white"
   style={{
     backgroundImage: college.hero_background_image
       ? `linear-gradient(
-          90deg,
-          rgba(255, 255, 255, 0.88) 0%,
-          rgba(255, 255, 255, 0.76) 55%,
-          rgba(255, 255, 255, 0.55) 100%
+          180deg,
+          rgba(8, 20, 45, 0.28) 0%,
+          rgba(8, 20, 45, 0.48) 55%,
+          rgba(8, 20, 45, 0.68) 100%
         ), url("${college.hero_background_image}")`
       : undefined,
     backgroundSize: "cover",
@@ -1220,22 +1225,39 @@ export default function CollegePage() {
     backgroundRepeat: "no-repeat",
   }}
 >
-  <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-blue-200/30 blur-3xl" />
+  <div className="absolute inset-0 bg-gradient-to-b from-slate-950/10 via-transparent to-slate-950/20" />
 
-  <div className="absolute -bottom-40 -left-20 w-96 h-96 rounded-full bg-pink-200/20 blur-3xl" />
-
-  <div className="relative max-w-7xl mx-auto px-5 lg:px-8 py-24 lg:py-32">
-    <div className="max-w-4xl">
-      <div className="inline-flex items-center gap-2 bg-white/90 border border-blue-100 rounded-full px-4 py-2 text-sm font-semibold text-[#2D59B2]">
-        <GraduationCap size={17} />
-        Welcome to {college.name}
+  <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pt-28 pb-32 sm:px-8">
+    <div className="mx-auto max-w-6xl text-center">
+      <div className="flex items-center justify-center gap-4 text-[10px] sm:text-xs font-bold uppercase tracking-[0.3em] text-white/90">
+        <span className="h-px w-8 bg-amber-400/80" />
+        {college.full_name || college.name}
+        <span className="h-px w-8 bg-amber-400/80" />
       </div>
 
-      <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold leading-[1.12] tracking-tight text-slate-900 mt-7">
-        {college.heroTitle || `Shape Your Future With ${college.name}`}
+      <h1 className="mt-8 text-5xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-8xl">
+        {heroTitleParts.map((part, index) =>
+          /^(chapter|future)$/i.test(part) ? (
+            <span key={index} className="text-[#ec0878]">
+              {part}
+            </span>
+          ) : (
+            part
+          )
+        )}
       </h1>
+
+      <p className="mt-7 text-[10px] sm:text-xs font-bold uppercase tracking-[0.28em] text-white/85">
+        Shape your future at {college.name}
+      </p>
     </div>
   </div>
+
+  {college.location && (
+    <p className="absolute bottom-7 right-6 z-10 text-right text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.22em] text-white/90">
+      {college.location}
+    </p>
+  )}
 </section>
 
       {/* ==========================================================
@@ -1458,7 +1480,7 @@ export default function CollegePage() {
           FOOTER
       ========================================================== */}
 
-      <footer className="bg-white text-slate-800 border-t border-slate-200">
+      <footer id="footer" className="bg-white text-slate-800 border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-5 lg:px-8 py-14 lg:py-16">
           <div className="grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] gap-12 lg:gap-6">
             {/* ====================================================
