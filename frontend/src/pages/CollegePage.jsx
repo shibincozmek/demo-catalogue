@@ -1,10 +1,4 @@
-
-import React, {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { useParams, Link } from "react-router-dom";
 
@@ -112,22 +106,10 @@ const COLLAGE_CSS = `
 
 const getList = (response) => {
   if (Array.isArray(response)) return response;
-
-  if (Array.isArray(response?.results)) {
-    return response.results;
-  }
-
-  if (Array.isArray(response?.data)) {
-    return response.data;
-  }
-
-  if (Array.isArray(response?.data?.results)) {
-    return response.data.results;
-  }
-
-  if (Array.isArray(response?.data?.data)) {
-    return response.data.data;
-  }
+  if (Array.isArray(response?.results)) return response.results;
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.data?.results)) return response.data.results;
+  if (Array.isArray(response?.data?.data)) return response.data.data;
 
   return [];
 };
@@ -155,32 +137,21 @@ const normalizeCategory = (category) => {
     return null;
   }
 
-  const name = String(
-    category.name || category.category_name || ""
-  ).trim();
+  const name = String(category.name || category.category_name || "").trim();
 
   // Prevent numeric categories such as "2" and "3".
   if (!isValidCategoryName(name)) {
     return null;
   }
 
-  const id =
-    category.id ??
-    category.pk ??
-    category.category_id;
+  const id = category.id ?? category.pk ?? category.category_id;
 
   const slug =
-    category.slug ||
-    category.category_slug ||
-    normalizeText(name);
+    category.slug || category.category_slug || normalizeText(name);
 
   return {
-    id: id !== undefined && id !== null
-      ? String(id)
-      : "",
-
+    id: id !== undefined && id !== null ? String(id) : "",
     name,
-
     slug: normalizeText(slug),
   };
 };
@@ -199,15 +170,10 @@ const getGalleryCategoryId = (item) => {
     item?.category?.pk ??
     item?.category_detail?.id ??
     item?.category_detail?.pk ??
-    (
-      typeof category === "number" ||
-      (
-        typeof category === "string" &&
-        /^\d+$/.test(category)
-      )
-        ? category
-        : null
-    );
+    (typeof category === "number" ||
+    (typeof category === "string" && /^\d+$/.test(category))
+      ? category
+      : null);
 
   return possibleId !== undefined && possibleId !== null
     ? String(possibleId)
@@ -219,19 +185,14 @@ const getGalleryCategoryName = (item) => {
 
   return String(
     item?.category_name ||
-    item?.category_detail?.name ||
-    (
-      category && typeof category === "object"
+      item?.category_detail?.name ||
+      (category && typeof category === "object"
         ? category.name || category.category_name
-        : ""
-    ) ||
-    (
-      typeof category === "string" &&
-      !/^\d+$/.test(category)
+        : "") ||
+      (typeof category === "string" && !/^\d+$/.test(category)
         ? category
-        : ""
-    ) ||
-    ""
+        : "") ||
+      ""
   ).trim();
 };
 
@@ -240,29 +201,13 @@ const getGalleryCategorySlug = (item) => {
 
   return normalizeText(
     item?.category_slug ||
-    item?.category_detail?.slug ||
-    (
-      category && typeof category === "object"
-        ? category.slug
-        : ""
-    )
+      item?.category_detail?.slug ||
+      (category && typeof category === "object" ? category.slug : "")
   );
 };
 
 /* ------------------------------------------------------------------
    NORMALIZE GALLERY IMAGE
-
-   Expected Django API fields:
-
-   {
-     id: 22,
-     title: "images (8).jpeg",
-     image: "...",
-     description: "College Diwali",
-     category: 3,
-     category_name: "Events",
-     category_slug: "events"
-   }
 ------------------------------------------------------------------ */
 
 const normalizeGalleryItem = (
@@ -271,54 +216,38 @@ const normalizeGalleryItem = (
   categories = []
 ) => {
   const categoryId = getGalleryCategoryId(item);
-
-  const categoryNameFromApi =
-    getGalleryCategoryName(item);
-
-  const categorySlugFromApi =
-    getGalleryCategorySlug(item);
+  const categoryNameFromApi = getGalleryCategoryName(item);
+  const categorySlugFromApi = getGalleryCategorySlug(item);
 
   // First match using the database ID.
-  let matchedCategory = categoryId
-    ? categoryMap.get(categoryId)
-    : null;
+  let matchedCategory = categoryId ? categoryMap.get(categoryId) : null;
 
   // Fallback to category name.
   if (!matchedCategory && categoryNameFromApi) {
     matchedCategory = categories.find(
       (category) =>
-        normalizeText(category.name) ===
-          normalizeText(categoryNameFromApi) ||
-        normalizeText(category.slug) ===
-          normalizeText(categoryNameFromApi)
+        normalizeText(category.name) === normalizeText(categoryNameFromApi) ||
+        normalizeText(category.slug) === normalizeText(categoryNameFromApi)
     );
   }
 
   // Fallback to category slug.
   if (!matchedCategory && categorySlugFromApi) {
     matchedCategory = categories.find(
-      (category) =>
-        category.slug === categorySlugFromApi
+      (category) => category.slug === categorySlugFromApi
     );
   }
 
-  const imageUrl =
-    item?.image ||
-    item?.image_url ||
-    item?.imageUrl ||
-    "";
+  const imageUrl = item?.image || item?.image_url || item?.imageUrl || "";
 
   return {
     id: item.id,
-
     image: imageUrl,
 
     // Only use a valid category from the backend.
     // Never display numeric category names.
     category: matchedCategory?.name || "",
-
     categoryId: categoryId,
-
     categorySlug: matchedCategory?.slug || "",
 
     // Keep the original title as internal metadata only.
@@ -333,12 +262,7 @@ const normalizeGalleryItem = (
    MERGE COLLEGE DATA
 ------------------------------------------------------------------ */
 
-const mergeCollegeData = (
-  demoData,
-  realData,
-  categoryMap,
-  categories
-) => {
+const mergeCollegeData = (demoData, realData, categoryMap, categories) => {
   const merged = {
     ...(demoData || {}),
     ...(realData || {}),
@@ -356,13 +280,7 @@ const mergeCollegeData = (
   }
 
   merged.gallery = (merged.gallery || [])
-    .map((item) =>
-      normalizeGalleryItem(
-        item,
-        categoryMap,
-        categories
-      )
-    )
+    .map((item) => normalizeGalleryItem(item, categoryMap, categories))
     .filter((item) => item.image);
 
   return merged;
@@ -372,13 +290,21 @@ const mergeCollegeData = (
    FOOTER HELPERS
 ------------------------------------------------------------------ */
 
+// Allows one backend field to hold several values separated by
+// new lines, commas or "/" (e.g. multiple phone numbers or emails).
+const splitValues = (value) =>
+  String(value || "")
+    .split(/[\n,/]+/)
+    .map((v) => v.trim())
+    .filter(Boolean);
+
 const getFooterDetails = (college) => {
   const footer = college?.footer;
 
   return {
     address: footer?.full_address || "",
-    phone: footer?.contact_number || "",
-    email: footer?.contact_email || "",
+    phones: splitValues(footer?.contact_number),
+    emails: splitValues(footer?.contact_email),
     website: footer?.website || "",
 
     description:
@@ -391,8 +317,60 @@ const getFooterDetails = (college) => {
     facebook: footer?.facebook_url || "",
     twitter: footer?.twitter_url || "",
     linkedin: footer?.linkedin_url || "",
+    youtube: footer?.youtube_url || "",
   };
 };
+
+/* ------------------------------------------------------------------
+   BRAND ICONS (inline SVG - no dependency on lucide brand icons)
+------------------------------------------------------------------ */
+
+const iconProps = {
+  viewBox: "0 0 24 24",
+  width: 19,
+  height: 19,
+  fill: "currentColor",
+  "aria-hidden": "true",
+};
+
+const FacebookIcon = () => (
+  <svg {...iconProps}>
+    <path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.3 0-3.9 1.4-3.9 4v2.2H8v3h2.5V21h3z" />
+  </svg>
+);
+
+const YoutubeIcon = () => (
+  <svg {...iconProps} width={21} height={21}>
+    <path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3-5.2 3z" />
+  </svg>
+);
+
+const InstagramIcon = () => (
+  <svg
+    {...iconProps}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+  </svg>
+);
+
+const LinkedinIcon = () => (
+  <svg {...iconProps}>
+    <path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3V9.5zm6.5 0h3.8v1.6h.1c.5-1 1.8-2 3.7-2 4 0 4.7 2.6 4.7 6V21h-4v-5c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4V9.5z" />
+  </svg>
+);
+
+const XIcon = () => (
+  <svg {...iconProps} width={17} height={17}>
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
+);
 
 /* ------------------------------------------------------------------
    SOCIAL LINK
@@ -408,7 +386,7 @@ function SocialLink({ href, label, children }) {
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
-      className="w-10 h-10 flex items-center justify-center rounded-full border border-white/15 text-slate-300 hover:bg-white hover:text-[#14213d] hover:border-white transition duration-300"
+      className="w-11 h-11 flex items-center justify-center rounded-full bg-white/10 text-white/90 hover:bg-amber-400 hover:text-[#0c1a36] hover:-translate-y-0.5 transition-all duration-300"
     >
       {children}
     </a>
@@ -423,16 +401,11 @@ function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      !window.matchMedia
-    ) {
+    if (typeof window === "undefined" || !window.matchMedia) {
       return;
     }
 
-    const mq = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    );
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const update = () => setReduced(mq.matches);
 
@@ -486,21 +459,13 @@ function useCollageActive(ref) {
 
   useEffect(() => {
     const onChange = () => {
-      setTabVisible(
-        document.visibilityState === "visible"
-      );
+      setTabVisible(document.visibilityState === "visible");
     };
 
-    document.addEventListener(
-      "visibilitychange",
-      onChange
-    );
+    document.addEventListener("visibilitychange", onChange);
 
     return () => {
-      document.removeEventListener(
-        "visibilitychange",
-        onChange
-      );
+      document.removeEventListener("visibilitychange", onChange);
     };
   }, []);
 
@@ -551,8 +516,7 @@ function CollageTile({
       style={{
         "--cg-t": `${transition}ms`,
         animationDelay: `${slot * 40}ms`,
-        opacity:
-          revealed || reduceMotion ? undefined : 0,
+        opacity: revealed || reduceMotion ? undefined : 0,
       }}
     >
       <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-[1.04]">
@@ -576,11 +540,7 @@ function CollageTile({
           decoding="async"
           loading="lazy"
           className={`absolute inset-0 w-full h-full object-cover ${
-            layers.tick > 0
-              ? reduceMotion
-                ? "cg-fade"
-                : "cg-in"
-              : ""
+            layers.tick > 0 ? (reduceMotion ? "cg-fade" : "cg-in") : ""
           }`}
         />
       </div>
@@ -617,23 +577,14 @@ function GalleryCollage({ images, collegeName }) {
 
   const n = images.length;
 
-  const slots =
-    n === 0
-      ? 0
-      : n === 1
-        ? 1
-        : TILE_COUNT;
+  const slots = n === 0 ? 0 : n === 1 ? 1 : TILE_COUNT;
 
   const hold = reduceMotion ? 5000 : HOLD_MS;
 
   const transition = reduceMotion ? 300 : TRANSITION_MS;
 
   const initial = useMemo(
-    () =>
-      Array.from(
-        { length: slots },
-        (_, slot) => (n > 0 ? slot % n : 0)
-      ),
+    () => Array.from({ length: slots }, (_, slot) => (n > 0 ? slot % n : 0)),
     [slots, n]
   );
 
@@ -643,14 +594,13 @@ function GalleryCollage({ images, collegeName }) {
 
   const counterRef = useRef(0);
 
-  const pointerRef = useRef(
-    n > 0 ? slots % n : 0
-  );
+  const pointerRef = useRef(n > 0 ? slots % n : 0);
 
   useEffect(() => {
     assignRef.current = initial;
     counterRef.current = 0;
     pointerRef.current = n > 0 ? slots % n : 0;
+
     setAssign(initial);
   }, [initial, slots, n]);
 
@@ -660,23 +610,21 @@ function GalleryCollage({ images, collegeName }) {
       if (!item.image) return;
 
       const img = new Image();
+
       img.src = item.image;
     });
   }, [images]);
 
   // Rotate one tile at a time.
   useEffect(() => {
-    if (!active || n < 2 || slots === 0) return;
+    if (!active || n < 2 || slots === 0) {
+      return;
+    }
 
-    const stepMs = Math.max(
-      100,
-      Math.round((hold + transition) / slots)
-    );
+    const stepMs = Math.max(100, Math.round((hold + transition) / slots));
 
     const id = setInterval(() => {
-      const tile =
-        slots - 1 -
-        (counterRef.current++ % slots);
+      const tile = slots - 1 - (counterRef.current++ % slots);
 
       const next = [...assignRef.current];
 
@@ -691,15 +639,13 @@ function GalleryCollage({ images, collegeName }) {
       let best = -1;
 
       for (let k = 0; k < n; k++) {
-        const candidate =
-          (pointerRef.current + k) % n;
+        const candidate = (pointerRef.current + k) % n;
 
-        if (candidate === next[tile]) continue;
+        if (candidate === next[tile]) {
+          continue;
+        }
 
-        if (
-          best === -1 ||
-          counts[candidate] < counts[best]
-        ) {
+        if (best === -1 || counts[candidate] < counts[best]) {
           best = candidate;
         }
       }
@@ -731,7 +677,9 @@ function GalleryCollage({ images, collegeName }) {
         {Array.from({ length: slots }, (_, slot) => {
           const item = images[assign[slot] % n];
 
-          if (!item) return null;
+          if (!item) {
+            return null;
+          }
 
           return (
             <CollageTile
@@ -742,9 +690,7 @@ function GalleryCollage({ images, collegeName }) {
               revealed={seen}
               reduceMotion={reduceMotion}
               transition={transition}
-              alt={`${collegeName} - ${
-                item.description || "Gallery image"
-              }`}
+              alt={`${collegeName} - ${item.description || "Gallery image"}`}
               description={item.description}
               category={item.category}
             />
@@ -759,11 +705,7 @@ function GalleryCollage({ images, collegeName }) {
    SECTION HEADING
 ------------------------------------------------------------------ */
 
-function SectionHeading({
-  eyebrow,
-  title,
-  description,
-}) {
+function SectionHeading({ eyebrow, title, description }) {
   return (
     <div className="max-w-2xl mb-12">
       <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#2D59B2]">
@@ -775,9 +717,7 @@ function SectionHeading({
       </h2>
 
       {description && (
-        <p className="text-slate-500 leading-7 mt-4">
-          {description}
-        </p>
+        <p className="text-slate-500 leading-7 mt-4">{description}</p>
       )}
     </div>
   );
@@ -792,17 +732,13 @@ export default function CollegePage() {
 
   const demoData = collegeDemoData[slug];
 
-  const [college, setCollege] = useState(
-    demoData || null
-  );
+  const [college, setCollege] = useState(demoData || null);
 
   const [loading, setLoading] = useState(true);
 
-  const [activeCategory, setActiveCategory] =
-    useState("All");
+  const [activeCategory, setActiveCategory] = useState("All");
 
-  const [galleryCategories, setGalleryCategories] =
-    useState([]);
+  const [galleryCategories, setGalleryCategories] = useState([]);
 
   /* --------------------------------------------------------------
      LOAD COLLEGE API
@@ -813,17 +749,14 @@ export default function CollegePage() {
 
     const loadCollege = async () => {
       setCollege(demoData || null);
+
       setLoading(true);
 
       try {
-        const response = await fetch(
-          `${API_BASE}/public/colleges/${slug}/`
-        );
+        const response = await fetch(`${API_BASE}/public/colleges/${slug}/`);
 
         if (!response.ok) {
-          throw new Error(
-            "Unable to load college information."
-          );
+          throw new Error("Unable to load college information.");
         }
 
         const responseData = await response.json();
@@ -837,10 +770,8 @@ export default function CollegePage() {
             ? responseData.data
             : responseData;
 
-        // Normalize categories from the backend.
-        const apiCategories = getList(
-          realData.gallery_categories
-        )
+        // Normalize categories from backend.
+        const apiCategories = getList(realData.gallery_categories)
           .map(normalizeCategory)
           .filter(Boolean);
 
@@ -848,13 +779,10 @@ export default function CollegePage() {
         const categoryMap = new Map(
           apiCategories
             .filter((category) => category.id)
-            .map((category) => [
-              String(category.id),
-              category,
-            ])
+            .map((category) => [String(category.id), category])
         );
 
-        // Normalize images using the category lookup.
+        // Normalize images using category lookup.
         const mergedData = mergeCollegeData(
           demoData,
           realData,
@@ -865,31 +793,12 @@ export default function CollegePage() {
         setCollege(mergedData);
 
         setGalleryCategories(apiCategories);
-
-        console.log(
-          "College gallery categories:",
-          apiCategories
-        );
-
-        console.log(
-          "Normalized gallery:",
-          mergedData.gallery.map((item) => ({
-            id: item.id,
-            description: item.description,
-            category: item.category,
-            categoryId: item.categoryId,
-            categorySlug: item.categorySlug,
-            image: item.image,
-          }))
-        );
       } catch (error) {
-        console.error(
-          "College loading error:",
-          error
-        );
+        console.error("College loading error:", error);
 
         if (!cancelled) {
           setCollege(demoData || null);
+
           setGalleryCategories([]);
         }
       } finally {
@@ -922,40 +831,32 @@ export default function CollegePage() {
      FOOTER DATA
   -------------------------------------------------------------- */
 
-  const footer = useMemo(
-    () => getFooterDetails(college),
-    [college]
-  );
+  const footer = useMemo(() => getFooterDetails(college), [college]);
 
   const hasContactDetails = Boolean(
     footer.address ||
-    footer.phone ||
-    footer.email ||
-    footer.website
+      footer.phones.length ||
+      footer.emails.length ||
+      footer.website
   );
 
   const hasSocialLinks = Boolean(
     footer.instagram ||
-    footer.facebook ||
-    footer.twitter ||
-    footer.linkedin
+      footer.facebook ||
+      footer.twitter ||
+      footer.linkedin ||
+      footer.youtube
   );
 
   /* --------------------------------------------------------------
      CATEGORY FILTER OPTIONS
-
-     Only use valid backend categories.
-     Do not create categories from numeric image values.
   -------------------------------------------------------------- */
 
   const categories = useMemo(() => {
     const unique = new Map();
 
     galleryCategories.forEach((category) => {
-      if (
-        !category?.id ||
-        !isValidCategoryName(category.name)
-      ) {
+      if (!category?.id || !isValidCategoryName(category.name)) {
         return;
       }
 
@@ -974,18 +875,14 @@ export default function CollegePage() {
   -------------------------------------------------------------- */
 
   const filteredImages = useMemo(() => {
-    const validImages = gallery.filter(
-      (item) => item.image
-    );
+    const validImages = gallery.filter((item) => item.image);
 
     if (activeCategory === "All") {
       return validImages;
     }
 
     return validImages.filter(
-      (item) =>
-        String(item.categoryId) ===
-        String(activeCategory)
+      (item) => String(item.categoryId) === String(activeCategory)
     );
   }, [gallery, activeCategory]);
 
@@ -1007,9 +904,7 @@ export default function CollegePage() {
         <div className="text-center">
           <div className="w-10 h-10 border-4 border-[#2D59B2] border-t-transparent rounded-full animate-spin mx-auto" />
 
-          <p className="mt-4 text-slate-500">
-            Loading college website...
-          </p>
+          <p className="mt-4 text-slate-500">Loading college website...</p>
         </div>
       </div>
     );
@@ -1022,14 +917,9 @@ export default function CollegePage() {
   if (!college) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 px-5 text-center">
-        <Building2
-          size={52}
-          className="text-slate-400 mb-5"
-        />
+        <Building2 size={52} className="text-slate-400 mb-5" />
 
-        <h1 className="text-3xl font-bold text-slate-800">
-          College Not Found
-        </h1>
+        <h1 className="text-3xl font-bold text-slate-800">College Not Found</h1>
 
         <p className="text-slate-500 mt-3">
           We couldn't find a college with this address.
@@ -1051,38 +941,29 @@ export default function CollegePage() {
 
   return (
     <div className="min-h-screen bg-white text-slate-800">
-
-      {/* NAVBAR */}
+      {/* ==========================================================
+          NAVBAR
+      ========================================================== */}
 
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-100">
-        <div className="max-w-7xl mx-auto px-5 lg:px-8 h-[82px] flex items-center justify-between">
-
+        <div className="max-w-7xl mx-auto px-5 lg:px-8 h-24 flex items-center justify-between">
           <a
             href="#home"
-            className="flex items-center gap-3 min-w-0"
+            aria-label={`${college.name} home`}
+            className="flex items-center min-w-0"
           >
             {college.logo ? (
               <img
                 src={college.logo}
                 alt={college.name}
-                className="w-12 h-12 object-contain shrink-0"
+                className="h-16 sm:h-20 w-auto max-w-[250px] object-contain shrink-0"
               />
             ) : (
               <GraduationCap
-                size={34}
+                size={42}
                 className="text-[#2D59B2] shrink-0"
               />
             )}
-
-            <div className="min-w-0">
-              <h2 className="font-bold text-base sm:text-lg text-slate-900 truncate">
-                {college.name}
-              </h2>
-
-              <p className="text-xs text-slate-500">
-                College Catalogue
-              </p>
-            </div>
           </a>
 
           <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-600">
@@ -1113,7 +994,9 @@ export default function CollegePage() {
         </div>
       </header>
 
-      {/* HERO */}
+      {/* ==========================================================
+          HERO
+      ========================================================== */}
 
       <section
         id="home"
@@ -1125,15 +1008,13 @@ export default function CollegePage() {
 
         <div className="relative max-w-7xl mx-auto px-5 lg:px-8 py-24 lg:py-32">
           <div className="max-w-4xl">
-
             <div className="inline-flex items-center gap-2 bg-white border border-blue-100 rounded-full px-4 py-2 text-sm font-semibold text-[#2D59B2]">
               <GraduationCap size={17} />
               Welcome to {college.name}
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold leading-[1.12] tracking-tight text-slate-900 mt-7">
-              {college.heroTitle ||
-                `Shape Your Future With ${college.name}`}
+              {college.heroTitle || `Shape Your Future With ${college.name}`}
             </h1>
 
             <p className="text-lg sm:text-xl text-slate-600 leading-8 mt-7 max-w-2xl">
@@ -1161,22 +1042,20 @@ export default function CollegePage() {
             </div>
 
             <p className="flex items-center gap-2 text-sm text-slate-500 mt-8">
-              <MapPin
-                size={17}
-                className="text-[#2D59B2]"
-              />
+              <MapPin size={17} className="text-[#2D59B2]" />
+
               {college.location || "Location not available"}
             </p>
-
           </div>
         </div>
       </section>
 
-      {/* ABOUT */}
+      {/* ==========================================================
+          ABOUT
+      ========================================================== */}
 
       <section id="about" className="py-20 lg:py-28">
         <div className="max-w-7xl mx-auto px-5 lg:px-8">
-
           <SectionHeading
             eyebrow="Get to know us"
             title={`Discover ${college.name}`}
@@ -1184,28 +1063,22 @@ export default function CollegePage() {
           />
 
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-20">
-
             <div>
               <p className="text-slate-600 leading-8 text-lg whitespace-pre-line">
-                {college.about ||
-                  "College information will be updated soon."}
+                {college.about || "College information will be updated soon."}
               </p>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-5">
-
               <div className="bg-[#f3f6ff] rounded-2xl p-7">
                 <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-[#2D59B2]">
                   <Eye size={25} />
                 </div>
 
-                <h3 className="font-bold text-xl mt-5">
-                  Our Vision
-                </h3>
+                <h3 className="font-bold text-xl mt-5">Our Vision</h3>
 
                 <p className="text-sm text-slate-600 leading-7 mt-3 whitespace-pre-line">
-                  {college.vision ||
-                    "Our vision will be updated soon."}
+                  {college.vision || "Our vision will be updated soon."}
                 </p>
               </div>
 
@@ -1214,30 +1087,24 @@ export default function CollegePage() {
                   <Target size={25} />
                 </div>
 
-                <h3 className="font-bold text-xl mt-5">
-                  Our Mission
-                </h3>
+                <h3 className="font-bold text-xl mt-5">Our Mission</h3>
 
                 <p className="text-sm text-slate-600 leading-7 mt-3 whitespace-pre-line">
-                  {college.mission ||
-                    "Our mission will be updated soon."}
+                  {college.mission || "Our mission will be updated soon."}
                 </p>
               </div>
-
             </div>
           </div>
         </div>
       </section>
 
-      {/* ACHIEVEMENTS */}
+      {/* ==========================================================
+          ACHIEVEMENTS
+      ========================================================== */}
 
       {achievements.length > 0 && (
-        <section
-          id="achievements"
-          className="py-20 bg-slate-50"
-        >
+        <section id="achievements" className="py-20 bg-slate-50">
           <div className="max-w-7xl mx-auto px-5 lg:px-8">
-
             <SectionHeading
               eyebrow="Our accomplishments"
               title="Achievements That Inspire"
@@ -1251,19 +1118,14 @@ export default function CollegePage() {
                   className="bg-white border border-slate-100 rounded-2xl p-7 hover:shadow-xl hover:-translate-y-1 transition duration-300"
                 >
                   <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center">
-                    <Trophy
-                      className="text-[#2D59B2]"
-                      size={24}
-                    />
+                    <Trophy className="text-[#2D59B2]" size={24} />
                   </div>
 
                   <p className="text-4xl font-bold text-[#2D59B2] mt-7">
                     {item.value}
                   </p>
 
-                  <h3 className="font-bold text-lg mt-3">
-                    {item.title}
-                  </h3>
+                  <h3 className="font-bold text-lg mt-3">{item.title}</h3>
 
                   <p className="text-sm text-slate-500 leading-6 mt-2">
                     {item.description}
@@ -1271,20 +1133,17 @@ export default function CollegePage() {
                 </div>
               ))}
             </div>
-
           </div>
         </section>
       )}
 
-      {/* COURSES */}
+      {/* ==========================================================
+          COURSES
+      ========================================================== */}
 
       {courses.length > 0 && (
-        <section
-          id="courses"
-          className="py-20 lg:py-28"
-        >
+        <section id="courses" className="py-20 lg:py-28">
           <div className="max-w-7xl mx-auto px-5 lg:px-8">
-
             <SectionHeading
               eyebrow="Academic opportunities"
               title="Explore Our Programmes"
@@ -1309,9 +1168,7 @@ export default function CollegePage() {
                   </h3>
 
                   <p className="text-sm text-slate-500 mt-2">
-                    {course.level ||
-                      course.description ||
-                      "Academic Programme"}
+                    {course.level || course.description || "Academic Programme"}
                   </p>
 
                   {course.duration && (
@@ -1327,19 +1184,16 @@ export default function CollegePage() {
                 </div>
               ))}
             </div>
-
           </div>
         </section>
       )}
 
-      {/* GALLERY */}
+      {/* ==========================================================
+          GALLERY
+      ========================================================== */}
 
-      <section
-        id="gallery"
-        className="py-20 lg:py-28 bg-slate-50"
-      >
+      <section id="gallery" className="py-20 lg:py-28 bg-slate-50">
         <div className="max-w-7xl mx-auto px-5 lg:px-8">
-
           <SectionHeading
             eyebrow="Life on campus"
             title="Campus Life & Gallery"
@@ -1365,9 +1219,7 @@ export default function CollegePage() {
               <button
                 type="button"
                 key={category.id}
-                onClick={() =>
-                  setActiveCategory(String(category.id))
-                }
+                onClick={() => setActiveCategory(String(category.id))}
                 className={`shrink-0 px-5 py-2.5 rounded-full text-sm font-semibold transition ${
                   activeCategory === String(category.id)
                     ? "bg-[#2D59B2] text-white shadow-md"
@@ -1389,10 +1241,7 @@ export default function CollegePage() {
             />
           ) : (
             <div className="bg-white border border-slate-200 rounded-2xl py-16 text-center">
-              <ImageIcon
-                size={42}
-                className="mx-auto text-slate-300"
-              />
+              <ImageIcon size={42} className="mx-auto text-slate-300" />
 
               <h3 className="font-bold text-lg mt-4">
                 {gallery.length === 0
@@ -1401,8 +1250,7 @@ export default function CollegePage() {
                     ? "No gallery images available"
                     : `No ${
                         categories.find(
-                          (category) =>
-                            String(category.id) === activeCategory
+                          (category) => String(category.id) === activeCategory
                         )?.name || ""
                       } images yet`}
               </h3>
@@ -1412,234 +1260,197 @@ export default function CollegePage() {
               </p>
             </div>
           )}
-
         </div>
       </section>
 
-      {/* FOOTER */}
+      {/* ==========================================================
+          FOOTER
+      ========================================================== */}
 
-      <footer className="bg-[#14213d] text-white">
-        <div className="max-w-7xl mx-auto px-5 lg:px-8 py-14">
+      <footer className="bg-[#0c1a36] text-white">
+        <div className="max-w-7xl mx-auto px-5 lg:px-8 py-14 lg:py-16">
+          <div className="grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] gap-12 lg:gap-6">
+            {/* ====================================================
+                LEFT: LOGO, DESCRIPTION, SOCIAL
+            ==================================================== */}
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-12">
-
-            {/* COLLEGE INFORMATION */}
-
-            <div>
-              <div className="flex items-center gap-3">
-                {college.logo ? (
-                  <img
-                    src={college.logo}
-                    alt={`${college.name} logo`}
-                    className="w-12 h-12 object-contain bg-white rounded-lg p-1"
-                  />
-                ) : (
-                  <GraduationCap
-                    size={36}
-                    className="text-white"
-                  />
-                )}
-
-                <h2 className="text-xl font-bold">
+            <div className="max-w-xl">
+              {college.logo ? (
+                <img
+                  src={college.logo}
+                  alt={`${college.name} logo`}
+                  className="h-20 sm:h-24 w-auto max-w-full object-contain object-left"
+                />
+              ) : (
+                <h2 className="text-3xl sm:text-4xl font-bold tracking-wide text-white">
                   {college.name}
                 </h2>
-              </div>
+              )}
 
-              <p className="text-slate-300 leading-7 mt-5 max-w-md whitespace-pre-line">
+              <p className="text-white/80 text-lg leading-8 mt-8 max-w-md whitespace-pre-line">
                 {footer.description}
               </p>
 
-              {/* SOCIAL LINKS */}
-
               {hasSocialLinks && (
-                <div className="mt-7">
-                  <h3 className="font-semibold text-sm mb-4">
-                    Follow Us
-                  </h3>
+                <div className="flex flex-wrap items-center gap-3 mt-8">
+                  <SocialLink href={footer.facebook} label="Facebook">
+                    <FacebookIcon />
+                  </SocialLink>
 
-                  <div className="flex items-center gap-3">
+                  <SocialLink href={footer.youtube} label="YouTube">
+                    <YoutubeIcon />
+                  </SocialLink>
 
-                    <SocialLink
-                      href={footer.instagram}
-                      label="Instagram"
-                    >
-                      <Globe size={18} />
-                    </SocialLink>
+                  <SocialLink href={footer.instagram} label="Instagram">
+                    <InstagramIcon />
+                  </SocialLink>
 
-                    <SocialLink
-                      href={footer.facebook}
-                      label="Facebook"
-                    >
-                      <Globe size={18} />
-                    </SocialLink>
+                  <SocialLink href={footer.linkedin} label="LinkedIn">
+                    <LinkedinIcon />
+                  </SocialLink>
 
-                    <SocialLink
-                      href={footer.twitter}
-                      label="X / Twitter"
-                    >
-                      <span className="font-bold text-sm">
-                        X
-                      </span>
-                    </SocialLink>
-
-                    <SocialLink
-                      href={footer.linkedin}
-                      label="LinkedIn"
-                    >
-                      <Globe size={18} />
-                    </SocialLink>
-
-                  </div>
+                  <SocialLink href={footer.twitter} label="X / Twitter">
+                    <XIcon />
+                  </SocialLink>
                 </div>
               )}
             </div>
 
-            {/* CONTACT INFORMATION */}
+            {/* ====================================================
+                RIGHT: FIND US
+            ==================================================== */}
 
-            <div>
-              <h3 className="font-bold text-lg">
-                Contact Us
-              </h3>
+            <div className="grid sm:grid-cols-[minmax(0,320px)_auto] gap-6">
+              <div>
+                <h3 className="text-xl font-semibold text-amber-400">Find us</h3>
 
-              <div className="flex flex-col gap-5 mt-6 text-sm text-slate-300">
+                <div className="mt-7 space-y-7">
+                {/* ADDRESS */}
 
                 {footer.address && (
-                  <div className="flex items-start gap-3">
-                    <MapPin
-                      size={19}
-                      className="text-blue-300 shrink-0 mt-0.5"
-                    />
+                  <div className="flex items-start gap-5">
+                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+                      <MapPin size={20} className="text-amber-400" />
+                    </div>
 
-                    <p className="leading-7 whitespace-pre-line">
+                    <p className="text-white/85 leading-8 pt-1 whitespace-pre-line">
                       {footer.address}
                     </p>
                   </div>
                 )}
 
-                {footer.phone && (
-                  <a
-                    href={`tel:${footer.phone.replace(/\s+/g, "")}`}
-                    className="flex items-center gap-3 hover:text-white transition"
-                  >
-                    <Phone
-                      size={18}
-                      className="text-blue-300 shrink-0"
-                    />
+                {/* PHONES */}
 
-                    <span>{footer.phone}</span>
-                  </a>
+                {footer.phones.length > 0 && (
+                  <div className="flex items-start gap-5">
+                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+                      <Phone size={20} className="text-amber-400" />
+                    </div>
+
+                    <div className="pt-1 flex flex-col">
+                      {footer.phones.map((phone) => (
+                        <a
+                          key={phone}
+                          href={`tel:${phone.replace(/\s+/g, "")}`}
+                          className="text-white/85 leading-9 hover:text-amber-400 transition"
+                        >
+                          {phone}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
                 )}
 
-                {footer.email && (
-                  <a
-                    href={`mailto:${footer.email}`}
-                    className="flex items-center gap-3 hover:text-white transition break-all"
-                  >
-                    <Mail
-                      size={18}
-                      className="text-blue-300 shrink-0"
-                    />
+                {/* EMAILS */}
 
-                    <span>{footer.email}</span>
-                  </a>
+                {footer.emails.length > 0 && (
+                  <div className="flex items-start gap-5">
+                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+                      <Mail size={20} className="text-amber-400" />
+                    </div>
+
+                    <div className="pt-1 flex flex-col">
+                      {footer.emails.map((email) => (
+                        <a
+                          key={email}
+                          href={`mailto:${email}`}
+                          className="text-white/85 leading-9 break-all hover:text-amber-400 transition"
+                        >
+                          {email}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
                 )}
+
+                {/* WEBSITE */}
 
                 {footer.website && (
-                  <a
-                    href={footer.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 hover:text-white transition break-all"
-                  >
-                    <Globe
-                      size={18}
-                      className="text-blue-300 shrink-0"
-                    />
+                  <div className="flex items-start gap-5">
+                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+                      <Globe size={20} className="text-amber-400" />
+                    </div>
 
-                    <span>
+                    <a
+                      href={footer.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-white/85 leading-8 pt-1 break-all hover:text-amber-400 transition"
+                    >
                       {footer.website
                         .replace(/^https?:\/\//, "")
                         .replace(/\/$/, "")}
-                    </span>
-                  </a>
+                    </a>
+                  </div>
                 )}
 
-                {!hasContactDetails && (
-                  <p className="text-slate-400 leading-7">
-                    Contact information will be updated soon.
-                  </p>
-                )}
+                {/* NO CONTACT INFORMATION */}
 
-              </div>
+                    {!hasContactDetails && (
+                      <p className="text-white/50 leading-7">
+                        Contact information will be updated soon.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <nav aria-label="Footer navigation">
+                  <h3 className="text-xl font-semibold text-amber-400">
+                    Explore
+                  </h3>
+
+                  <div className="mt-7 flex flex-col items-start gap-4">
+                    {[
+                      ["Home", "#home"],
+                      ["About", "#about"],
+                      ["Achievements", "#achievements"],
+                    ].map(([label, href]) => (
+                      <a
+                        key={label}
+                        href={href}
+                        className="text-white/85 hover:text-amber-400 transition"
+                      >
+                        {label}
+                      </a>
+                    ))}
+                  </div>
+                </nav>
             </div>
-
-            {/* QUICK LINKS */}
-
-            <div>
-              <h3 className="font-bold text-lg">
-                Explore
-              </h3>
-
-              <div className="flex flex-col gap-4 mt-6 text-sm text-slate-300">
-
-                <a
-                  href="#home"
-                  className="hover:text-white transition"
-                >
-                  Home
-                </a>
-
-                <a
-                  href="#about"
-                  className="hover:text-white transition"
-                >
-                  About Us
-                </a>
-
-                <a
-                  href="#courses"
-                  className="hover:text-white transition"
-                >
-                  Courses
-                </a>
-
-                <a
-                  href="#achievements"
-                  className="hover:text-white transition"
-                >
-                  Achievements
-                </a>
-
-                <a
-                  href="#gallery"
-                  className="hover:text-white transition"
-                >
-                  Gallery
-                </a>
-
-              </div>
-            </div>
-
           </div>
 
-          {/* COPYRIGHT */}
+          {/* ======================================================
+              COPYRIGHT
+          ====================================================== */}
 
-          <div className="border-t border-white/10 mt-12 pt-6 text-sm text-slate-400 flex flex-col sm:flex-row justify-between gap-3">
-
-            <p>
-              © {new Date().getFullYear()} {college.name}.
-              All rights reserved.
+          <div className="border-t border-white/10 mt-14 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p className="text-sm text-white/50">
+              © {new Date().getFullYear()} {college.name}. All rights reserved.
             </p>
 
-            <p>
-              Powered by College Catalogue
-            </p>
-
+            <p className="text-sm text-white/40">Powered by College Catalogue</p>
           </div>
-
         </div>
       </footer>
-
     </div>
   );
 }

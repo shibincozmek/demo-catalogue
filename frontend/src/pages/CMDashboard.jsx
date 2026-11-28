@@ -675,29 +675,6 @@ const CMDashboard = () => {
             })}
           </nav>
 
-          <div className="hidden lg:block mt-10 p-4 rounded-xl bg-blue-50">
-            <GraduationCap
-              className="text-[#2D59B2] mb-3"
-              size={23}
-            />
-
-            <p className="font-semibold text-sm text-slate-800">
-              College Website
-            </p>
-
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              Keep your college information up to date for prospective students.
-            </p>
-
-            <a
-              href={`/college/${college.slug}`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs font-semibold text-[#2D59B2] mt-3 inline-block"
-            >
-              Preview Website →
-            </a>
-          </div>
         </aside>
 
         {/* MAIN CONTENT */}
@@ -849,39 +826,6 @@ const CMDashboard = () => {
                 })}
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-2xl p-6">
-                <h3 className="font-bold text-slate-800">
-                  Content Management
-                </h3>
-
-                <p className="text-sm text-slate-500 mt-1 mb-5">
-                  Select what you want to update.
-                </p>
-
-                {sections.slice(1).map((section) => {
-                  const Icon = section.icon;
-
-                  return (
-                    <button
-                      key={section.id}
-                      onClick={() => {
-                        clearMessages();
-                        setActiveSection(section.id);
-                      }}
-                      className="w-full flex items-center justify-between py-4 border-t border-slate-100 text-left hover:text-[#2D59B2]"
-                    >
-                      <span className="flex items-center gap-3 font-medium text-sm">
-                        <Icon size={19} />
-                        {section.label}
-                      </span>
-
-                      <span className="text-sm">
-                        Manage →
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
             </div>
           )}
 
