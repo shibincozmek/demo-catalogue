@@ -1,4 +1,8 @@
+from tempfile import TemporaryDirectory
+
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
+from django.test import override_settings
 from django.contrib.auth import get_user_model
 from rest_framework.authtoken.models import Token
 
@@ -137,3 +141,54 @@ class GalleryCategoryApiTests(TestCase):
         }
         self.assertIn("Graduation Day", college_category_names)
         self.assertNotIn("Graduation Day", other_category_names)
+
+    def test_gallery_upload_saves_multiple_images_with_shared_description(self):
+        user_model = get_user_model()
+        college = College.objects.create(name="Multi Image College")
+        user = user_model.objects.create_user(
+            username="multi-image-manager",
+            password="password",
+        )
+        CollegeManager.objects.create(user=user, college=college)
+        token = Token.objects.create(user=user)
+        category = GalleryCategory.objects.create(
+            college=college,
+            name="Celebrations",
+            slug="celebrations",
+        )
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.post(
+                    "/api/cm/gallery/",
+                    {
+                        "images": [
+                            SimpleUploadedFile(
+                                "first.jpg",
+                                b"first image",
+                                content_type="image/jpeg",
+                            ),
+                            SimpleUploadedFile(
+                                "second.jpg",
+                                b"second image",
+                                content_type="image/jpeg",
+                            ),
+                        ],
+                        "category": str(category.id),
+                        "description": "Graduation celebration",
+                    },
+                )
+
+        self.assertEqual(response.status_code, 201)
+        gallery_items = response.json()["gallery"]
+        self.assertEqual(len(gallery_items), 2)
+        self.assertEqual(
+            {item["description"] for item in gallery_items},
+            {"Graduation celebration"},
+        )
+        self.assertEqual(
+            {item["category"] for item in gallery_items},
+            {category.id},
+        )

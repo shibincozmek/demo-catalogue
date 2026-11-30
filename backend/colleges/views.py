@@ -1,5 +1,6 @@
 
 from django.contrib.auth import authenticate
+from django.db import transaction
 from django.utils.text import slugify
 
 from rest_framework import generics, status
@@ -601,7 +602,12 @@ def cm_gallery(request):
     # POST: UPLOAD IMAGE
     # ----------------------------------------------
 
-    image_file = request.FILES.get("image")
+    image_files = request.FILES.getlist("images")
+    legacy_single_image = not image_files
+    if not image_files:
+        image_file = request.FILES.get("image")
+        image_files = [image_file] if image_file else []
+
     category_id = request.data.get("category")
 
     title = str(
@@ -612,9 +618,9 @@ def cm_gallery(request):
         request.data.get("description", "")
     ).strip()
 
-    if not image_file:
+    if not image_files:
         return Response(
-            {"image": ["Please select an image."]},
+            {"images": ["Please select at least one image."]},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
@@ -647,24 +653,32 @@ def cm_gallery(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    gallery_image = GalleryItem.objects.create(
-        college=college,
-        category=category,
-        title=title,
-        description=description,
-        image=image_file,
-        is_active=True,
-    )
+    with transaction.atomic():
+        gallery_images = [
+            GalleryItem.objects.create(
+                college=college,
+                category=category,
+                title=title or image_file.name,
+                description=description,
+                image=image_file,
+                is_active=True,
+            )
+            for image_file in image_files
+        ]
 
     serializer = GalleryItemSerializer(
-        gallery_image,
+        gallery_images,
+        many=True,
         context={"request": request},
     )
+    serialized_gallery = serializer.data
+    if legacy_single_image and len(serialized_gallery) == 1:
+        serialized_gallery = serialized_gallery[0]
 
     return Response(
         {
-            "message": "Gallery image uploaded successfully.",
-            "gallery": serializer.data,
+            "message": "Gallery images uploaded successfully.",
+            "gallery": serialized_gallery,
         },
         status=status.HTTP_201_CREATED,
     )

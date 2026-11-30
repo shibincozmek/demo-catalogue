@@ -451,9 +451,9 @@ const CMDashboard = () => {
   // ==========================================
 
   const handleGalleryUpload = async (e) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files || []);
 
-    if (!file) return;
+    if (files.length === 0) return;
 
     if (!galleryCategory) {
       setActionError("Please select a gallery category.");
@@ -461,8 +461,8 @@ const CMDashboard = () => {
       return;
     }
 
-    if (!file.type.startsWith("image/")) {
-      setActionError("Please select a valid image.");
+    if (files.some((file) => !file.type.startsWith("image/"))) {
+      setActionError("Please select valid image files only.");
       e.target.value = "";
       return;
     }
@@ -473,12 +473,21 @@ const CMDashboard = () => {
 
       const formData = new FormData();
 
-      formData.append("image", file);
-      formData.append("title", file.name);
+      files.forEach((file) => {
+        formData.append("images", file);
+      });
       formData.append("category", galleryCategory);
       formData.append("description", galleryDescription.trim());
 
-      const savedImage = await cmApi.uploadGalleryImage(formData);
+      const response = await cmApi.uploadGalleryImage(formData);
+      if (
+        !Array.isArray(response.gallery) ||
+        response.gallery.length !== files.length
+      ) {
+        throw new Error("The server did not return all uploaded images.");
+      }
+
+      const savedImages = response.gallery;
 
       const selectedCategory = galleryCategories.find(
         (item) =>
@@ -487,9 +496,9 @@ const CMDashboard = () => {
 
       setGallery((previous) => [
         ...previous,
-        {
+        ...savedImages.map((savedImage, index) => ({
           id: savedImage.id,
-          title: savedImage.title || file.name,
+          title: savedImage.title || files[index]?.name || "Gallery Image",
           category:
             savedImage.category_name ||
             selectedCategory?.name ||
@@ -497,13 +506,15 @@ const CMDashboard = () => {
           categoryId: savedImage.category,
           preview: savedImage.image,
           description: savedImage.description || "",
-        },
+        })),
       ]);
 
       setGalleryDescription("");
 
       setSuccessMessage(
-        "Gallery image uploaded successfully."
+        `${savedImages.length} image${
+          savedImages.length === 1 ? "" : "s"
+        } uploaded successfully.`
       );
     } catch (error) {
       console.error("Gallery upload error:", error);
@@ -1437,11 +1448,12 @@ const CMDashboard = () => {
 
                     {saving
                       ? "Uploading..."
-                      : "Select & Upload Image"}
+                      : "Select & Upload Images"}
 
                     <input
                       type="file"
                       accept="image/*"
+                      multiple
                       disabled={saving || !galleryCategory}
                       className="hidden"
                       onChange={handleGalleryUpload}
@@ -1456,10 +1468,9 @@ const CMDashboard = () => {
                   />
 
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Select a category, enter a short description and upload
-                    one image at a time. Every image will have its own
-                    description, which will also appear on the public
-                    college website.
+                    Select a category, enter one description and choose one
+                    or more images. The description will be applied to every
+                    selected image and appear on the public college website.
                   </p>
                 </div>
               </div>
