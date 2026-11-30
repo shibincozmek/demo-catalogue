@@ -235,9 +235,6 @@ class CollegeFooter(models.Model):
 
     website = models.URLField(blank=True)
 
-    # Footer description
-    footer_description = models.TextField(blank=True)
-
     # Social media links
     instagram_url = models.URLField(blank=True)
     facebook_url = models.URLField(blank=True)

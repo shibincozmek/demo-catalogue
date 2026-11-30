@@ -40,7 +40,6 @@ const emptyFooter = {
   contact_number: "",
   contact_email: "",
   website: "",
-  footer_description: "",
   instagram_url: "",
   facebook_url: "",
   twitter_url: "",
@@ -1692,43 +1691,6 @@ const CMDashboard = () => {
 
                   <div className="border-t border-slate-100" />
 
-                  {/* FOOTER DESCRIPTION */}
-
-                  <section>
-                    <div className="flex items-center gap-2 mb-5">
-                      <Building2
-                        size={19}
-                        className="text-[#2D59B2]"
-                      />
-
-                      <h3 className="font-bold text-slate-800">
-                        Footer Description
-                      </h3>
-                    </div>
-
-                    <div>
-                      <label className={footerLabelClass}>
-                        Short Description About Your College
-                      </label>
-
-                      <textarea
-                        name="footer_description"
-                        rows={4}
-                        value={footer.footer_description}
-                        onChange={handleFooterChange}
-                        placeholder="Write a short introduction that will appear in your college website footer..."
-                        className={footerInputClass + " resize-y"}
-                      />
-
-                      <p className="text-xs text-slate-400 mt-2">
-                        Keep this description concise. It will be displayed
-                        alongside your college contact details.
-                      </p>
-                    </div>
-                  </section>
-
-                  <div className="border-t border-slate-100" />
-
                   {/* SOCIAL MEDIA */}
 
                   <section>
@@ -1879,11 +1841,6 @@ const CMDashboard = () => {
                 <h3 className="text-xl font-bold">
                   {college.name}
                 </h3>
-
-                <p className="text-sm text-slate-300 mt-3 leading-relaxed">
-                  {footer.footer_description ||
-                    "Your college footer description will appear here."}
-                </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-7">
 

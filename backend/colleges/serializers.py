@@ -122,7 +122,6 @@ class CollegeFooterSerializer(serializers.ModelSerializer):
             "contact_number",
             "contact_email",
             "website",
-            "footer_description",
             "instagram_url",
             "facebook_url",
             "twitter_url",

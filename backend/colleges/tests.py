@@ -192,3 +192,21 @@ class GalleryCategoryApiTests(TestCase):
             {item["category"] for item in gallery_items},
             {category.id},
         )
+
+
+class CollegeFooterApiTests(TestCase):
+    def test_footer_api_does_not_return_footer_description(self):
+        user_model = get_user_model()
+        college = College.objects.create(name="Footer Test College")
+        user = user_model.objects.create_user(
+            username="footer-manager",
+            password="password",
+        )
+        CollegeManager.objects.create(user=user, college=college)
+        token = Token.objects.create(user=user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+        response = self.client.get("/api/cm/footer/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("footer_description", response.json()["footer"])

@@ -8,7 +8,6 @@ import {
   ArrowRight,
   Building2,
   BookOpen,
-  Trophy,
   Image as ImageIcon,
   Phone,
   Mail,
@@ -305,12 +304,6 @@ const getFooterDetails = (college) => {
     phones: splitValues(footer?.contact_number),
     emails: splitValues(footer?.contact_email),
     website: footer?.website || "",
-
-    description:
-      footer?.footer_description ||
-      `Discover academic opportunities, campus life and the experiences that shape your future at ${
-        college?.name || "our college"
-      }.`,
 
     instagram: footer?.instagram_url || "",
     facebook: footer?.facebook_url || "",
@@ -1281,33 +1274,21 @@ export default function CollegePage() {
       ========================================================== */}
 
       {achievements.length > 0 && (
-        <section id="achievements" className="scroll-mt-20 py-20 bg-slate-50">
-          <div className="max-w-7xl mx-auto px-5 lg:px-8">
-            <SectionHeading
-              eyebrow="Our accomplishments"
-              title="Achievements That Inspire"
-              description="A reflection of our institution's progress, achievements and commitment to excellence."
-            />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <section id="achievements" className="scroll-mt-20 py-8 lg:py-10 bg-white">
+          <div className="w-full bg-[#12395f] text-white">
+            <div className="mx-auto grid max-w-5xl grid-cols-[repeat(auto-fit,minmax(140px,1fr))] overflow-hidden">
               {achievements.map((item, index) => (
                 <div
                   key={item.id || index}
-                  className="bg-white border border-slate-100 rounded-2xl p-7 hover:shadow-xl hover:-translate-y-1 transition duration-300"
+                  className="min-w-0 px-3 py-7 text-center sm:py-8"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center">
-                    <Trophy className="text-[#2D59B2]" size={24} />
-                  </div>
-
-                  <p className="text-4xl font-bold text-[#2D59B2] mt-7">
+                  <p className="text-2xl sm:text-3xl font-bold leading-tight">
                     {item.value}
                   </p>
 
-                  <h3 className="font-bold text-lg mt-3">{item.title}</h3>
-
-                  <p className="text-sm text-slate-500 leading-6 mt-2">
-                    {item.description}
-                  </p>
+                  <h3 className="mt-1 text-[10px] sm:text-xs leading-tight text-white/85">
+                    {item.title}
+                  </h3>
                 </div>
               ))}
             </div>
@@ -1467,10 +1448,6 @@ export default function CollegePage() {
                   {college.name}
                 </h2>
               )}
-
-              <p className="text-slate-600 text-lg leading-8 mt-8 max-w-md whitespace-pre-line">
-                {footer.description}
-              </p>
 
               {hasSocialLinks && (
                 <div className="flex flex-wrap items-center gap-3 mt-8">
