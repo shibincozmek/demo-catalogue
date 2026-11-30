@@ -9,6 +9,12 @@ import {
   Building2,
   BookOpen,
   Image as ImageIcon,
+  Play,
+  ChevronLeft,
+  ChevronRight,
+  CalendarDays,
+  Clock,
+  ExternalLink,
   Phone,
   Mail,
   Globe,
@@ -27,23 +33,32 @@ const API_BASE = "http://127.0.0.1:8000/api";
 const HOLD_MS = 4000;
 const TRANSITION_MS = 800;
 
-const TILE_COUNT = 21;
-const MOBILE_TILE_COUNT = 13;
+const EVENT_MARQUEE_SPEED = 34;
+const VIDEO_AUTOPLAY = true;
 
-const FEATURE_TILE =
-  "col-span-2 row-span-2 col-start-2 row-start-2 md:col-start-3";
+// Collage layout: a 3-column grid with big, tall and small tiles.
+// Tiles are placed in order, left to right, top to bottom:
+//   row 1-2: small | big (2 cols x 2 rows)
+//   row 2-3: tall  | small, tall
+//   row 4-5: big (2 cols x 2 rows) | tall, small
+//   row 6:   small | small | small
+const TILE_SPANS = [
+  "col-span-1 row-span-1",
+  "col-span-2 row-span-2",
+  "col-span-1 row-span-2",
+  "col-span-1 row-span-1",
+  "col-span-1 row-span-2",
+  "col-span-2 row-span-2",
+  "col-span-1 row-span-1",
+  "col-span-1 row-span-1",
+  "col-span-1 row-span-1",
+  "col-span-1 row-span-1",
+];
 
-const tileClass = (slot, slots) => {
-  if (slots === 1) {
-    return "col-span-4 md:col-span-6 aspect-[16/8]";
-  }
+const TILE_COUNT = TILE_SPANS.length;
 
-  if (slot === 0) return FEATURE_TILE;
-
-  return `aspect-square ${
-    slot >= MOBILE_TILE_COUNT ? "hidden md:block" : ""
-  }`;
-};
+const tileClass = (slot, slots) =>
+  slots === 1 ? "col-span-3 row-span-2" : TILE_SPANS[slot];
 
 const COLLAGE_CSS = `
   .cg-in,
@@ -254,6 +269,106 @@ const normalizeGalleryItem = (
     // Description is the visible image caption.
     description: String(item?.description || "").trim(),
   };
+};
+
+/* ------------------------------------------------------------------
+   NORMALIZE EVENT / VIDEO DATA
+------------------------------------------------------------------ */
+
+const normalizeEventItem = (item, index = 0) => {
+  if (!item || typeof item !== "object") return null;
+
+  const title = String(item.title || item.name || item.event_name || "").trim();
+  const image =
+    item.poster ||
+    item.poster_image ||
+    item.image ||
+    item.image_url ||
+    item.banner ||
+    item.cover_image ||
+    "";
+
+  if (!title && !image) return null;
+
+  return {
+    id: item.id ?? index,
+    title: title || "College Event",
+    image,
+    description: String(item.description || item.summary || "").trim(),
+    date: item.date || item.event_date || item.start_date || "",
+    endDate: item.end_date || item.endDate || "",
+    time: item.time || item.event_time || "",
+    location: item.location || item.venue || "",
+    status: String(item.status || "").trim().toLowerCase(),
+    href: item.slug ? `/events/${item.slug}` : item.url || "",
+  };
+};
+
+const normalizeVideoItem = (item, index = 0) => {
+  if (!item || typeof item !== "object") return null;
+
+  const title = String(item.title || item.name || item.video_title || "").trim();
+  const videoUrl =
+    item.video_url ||
+    item.video ||
+    item.file ||
+    item.media_url ||
+    item.url ||
+    "";
+  const poster =
+    item.poster ||
+    item.thumbnail ||
+    item.thumbnail_url ||
+    item.cover_image ||
+    item.image ||
+    "";
+
+  if (!videoUrl && !poster) return null;
+
+  return {
+    id: item.id ?? index,
+    title: title || "Campus Highlights",
+    videoUrl,
+    poster,
+    description: String(item.description || item.summary || "").trim(),
+    duration: item.duration || "",
+  };
+};
+
+const getEventList = (college) => {
+  const raw = college?.events || college?.event_posts || college?.event_list || [];
+  return getList(raw).map(normalizeEventItem).filter(Boolean);
+};
+
+const getVideoList = (college) => {
+  const raw = college?.videos || college?.video_gallery || college?.video_list || [];
+  return getList(raw).map(normalizeVideoItem).filter(Boolean);
+};
+
+const isPastEvent = (event) => {
+  if (event.status === "past" || event.status === "ended" || event.status === "completed") {
+    return true;
+  }
+
+  if (event.status === "upcoming" || event.status === "scheduled") {
+    return false;
+  }
+
+  if (!event.date) return false;
+
+  const parsed = new Date(event.endDate || event.date);
+  return !Number.isNaN(parsed.getTime()) && parsed < new Date();
+};
+
+const formatEventDate = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat("en", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
 };
 
 /* ------------------------------------------------------------------
@@ -738,7 +853,7 @@ function CollageTile({
 
   return (
     <div
-      className={`group relative overflow-hidden bg-slate-200 ${spanClass} ${
+      className={`group relative min-w-0 overflow-hidden bg-slate-200 ${spanClass} ${
         revealed && !reduceMotion ? "cg-pop" : ""
       }`}
       style={{
@@ -773,27 +888,30 @@ function CollageTile({
         />
       </div>
 
-      {/* CATEGORY AND DESCRIPTION */}
+      {/* CATEGORY AND DESCRIPTION (shown on hover) */}
 
-      <div className="absolute inset-x-0 bottom-0 z-10 p-3 sm:p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition duration-300">
-        {category && (
-          <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.16em] text-white/80">
-            {category}
-          </p>
-        )}
+      {(category || description) && (
+        <div className="absolute inset-x-0 bottom-0 z-10 p-2 sm:p-3 bg-gradient-to-t from-black/85 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition duration-300">
+          {category && (
+            <p className="text-[8px] sm:text-[10px] font-bold uppercase tracking-[0.16em] text-white/80">
+              {category}
+            </p>
+          )}
 
-        {description && (
-          <p className="text-xs sm:text-sm font-semibold text-white mt-1 line-clamp-2">
-            {description}
-          </p>
-        )}
-      </div>
+          {description && (
+            <p className="text-[10px] sm:text-sm font-semibold text-white mt-0.5 line-clamp-2">
+              {description}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
 /* ------------------------------------------------------------------
    COLLAGE
+   Black background, staggered centered rows (2 / 3 / 3 / 3 / 2).
 ------------------------------------------------------------------ */
 
 function GalleryCollage({ images, collegeName }) {
@@ -900,7 +1018,7 @@ function GalleryCollage({ images, collegeName }) {
 
       <div
         ref={gridRef}
-        className="grid grid-cols-4 md:grid-cols-6 gap-1.5 sm:gap-2"
+        className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4 auto-rows-[min(20.5vw,260px)]"
       >
         {Array.from({ length: slots }, (_, slot) => {
           const item = images[assign[slot] % n];
@@ -913,8 +1031,8 @@ function GalleryCollage({ images, collegeName }) {
             <CollageTile
               key={slot}
               slot={slot}
-              src={item.image}
               spanClass={tileClass(slot, slots)}
+              src={item.image}
               revealed={seen}
               reduceMotion={reduceMotion}
               transition={transition}
@@ -926,6 +1044,346 @@ function GalleryCollage({ images, collegeName }) {
         })}
       </div>
     </>
+  );
+}
+
+/* ------------------------------------------------------------------
+   VIDEO CAROUSEL
+------------------------------------------------------------------ */
+
+function VideoShowcase({ videos, collegeName }) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [playing, setPlaying] = useState(VIDEO_AUTOPLAY);
+  const videoRef = useRef(null);
+
+  const activeVideo = videos[activeIndex];
+
+  const goTo = (index) => {
+    const next = (index + videos.length) % videos.length;
+    setActiveIndex(next);
+    setPlaying(true);
+  };
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !activeVideo?.videoUrl) return;
+
+    video.load();
+    if (VIDEO_AUTOPLAY) {
+      const promise = video.play();
+      if (promise?.catch) promise.catch(() => setPlaying(false));
+    }
+  }, [activeIndex, activeVideo?.videoUrl]);
+
+  if (!videos.length) return null;
+
+  return (
+    <section id="videos" className="scroll-mt-24 py-14 sm:py-18 lg:py-24 bg-[#f5f8fc]">
+      <div className="max-w-7xl mx-auto px-5 lg:px-8">
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-7 mb-8 sm:mb-10">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-[#2D59B2]">
+              Watch campus moments
+            </p>
+            <h2 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900">
+              Experience it. Don&apos;t just read about it.
+            </h2>
+            <p className="mt-4 text-slate-500 leading-7 max-w-xl">
+              A visual stream of celebrations, student activities, performances,
+              sports and memorable moments from {collegeName}.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 self-start lg:self-auto">
+            <button
+              type="button"
+              onClick={() => goTo(activeIndex - 1)}
+              aria-label="Previous video"
+              className="w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-700 flex items-center justify-center hover:bg-[#2D59B2] hover:text-white hover:border-[#2D59B2] transition"
+            >
+              <ChevronLeft size={19} />
+            </button>
+            <button
+              type="button"
+              onClick={() => goTo(activeIndex + 1)}
+              aria-label="Next video"
+              className="w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-700 flex items-center justify-center hover:bg-[#2D59B2] hover:text-white hover:border-[#2D59B2] transition"
+            >
+              <ChevronRight size={19} />
+            </button>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-[2rem] bg-slate-950 shadow-[0_30px_80px_rgba(15,35,65,0.18)]">
+          <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.65fr)] min-h-[430px]">
+            <div className="relative min-h-[320px] lg:min-h-[560px] bg-black">
+              {activeVideo.videoUrl ? (
+                <video
+                  ref={videoRef}
+                  key={activeVideo.id}
+                  src={activeVideo.videoUrl}
+                  poster={activeVideo.poster || undefined}
+                  controls
+                  muted
+                  playsInline
+                  preload="metadata"
+                  autoPlay={VIDEO_AUTOPLAY}
+                  onPlay={() => setPlaying(true)}
+                  onPause={() => setPlaying(false)}
+                  onEnded={() => goTo(activeIndex + 1)}
+                  className="absolute inset-0 w-full h-full object-contain bg-black"
+                />
+              ) : activeVideo.poster ? (
+                <img
+                  src={activeVideo.poster}
+                  alt={activeVideo.title}
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center text-white/60">
+                  Video unavailable
+                </div>
+              )}
+
+              <div className="pointer-events-none absolute left-5 top-5 flex items-center gap-2 rounded-full bg-black/45 backdrop-blur-md px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white">
+                <span className="w-2 h-2 rounded-full bg-[#ec0878] animate-pulse" />
+                Campus Video {activeIndex + 1}/{videos.length}
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between p-6 sm:p-8 lg:p-9 text-white bg-[linear-gradient(145deg,#173f7b_0%,#122c55_58%,#0d203d_100%)]">
+              <div>
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white/75">
+                  <Play size={12} fill="currentColor" />
+                  Now showing
+                </div>
+
+                <h3 className="mt-6 text-2xl sm:text-3xl font-bold leading-tight">
+                  {activeVideo.title}
+                </h3>
+
+                {activeVideo.description && (
+                  <p className="mt-4 text-sm leading-7 text-white/70">
+                    {activeVideo.description}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-8">
+                <div className="flex gap-2 mb-5">
+                  {videos.map((video, index) => (
+                    <button
+                      key={video.id || index}
+                      type="button"
+                      aria-label={`Play ${video.title}`}
+                      onClick={() => goTo(index)}
+                      className={`h-1.5 rounded-full transition-all ${
+                        index === activeIndex
+                          ? "w-10 bg-white"
+                          : "w-5 bg-white/25 hover:bg-white/50"
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between text-xs text-white/55">
+                  <span>{playing ? "Playing automatically" : "Paused"}</span>
+                  <span>Next video follows automatically</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+          {videos.slice(0, 6).map((video, index) => (
+            <button
+              type="button"
+              key={video.id || index}
+              onClick={() => goTo(index)}
+              className={`group relative aspect-video overflow-hidden rounded-xl border-2 transition ${
+                index === activeIndex ? "border-[#2D59B2]" : "border-transparent"
+              }`}
+            >
+              {video.poster ? (
+                <img
+                  src={video.poster}
+                  alt=""
+                  className="w-full h-full object-cover transition duration-500 group-hover:scale-105"
+                />
+              ) : (
+                <div className="w-full h-full bg-slate-200" />
+              )}
+              <span className="absolute inset-0 bg-black/25 group-hover:bg-black/10 transition" />
+              <span className="absolute left-2 bottom-2 w-7 h-7 rounded-full bg-white/90 text-[#2D59B2] flex items-center justify-center">
+                <Play size={11} fill="currentColor" />
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------
+   EVENT MARQUEE
+------------------------------------------------------------------ */
+
+function EventMarquee({ title, eyebrow, events, direction = "left", accent = "blue" }) {
+  if (!events.length) return null;
+
+  const repeated = [...events, ...events, ...events];
+  const accentClass = accent === "pink" ? "text-[#ec0878]" : "text-[#2D59B2]";
+
+  return (
+    <section className="py-10 sm:py-12 bg-white overflow-hidden">
+      <div className="max-w-7xl mx-auto px-5 lg:px-8 mb-6 flex items-end justify-between gap-5">
+        <div>
+          <p className={`text-[10px] font-extrabold uppercase tracking-[0.24em] ${accentClass}`}>
+            {eyebrow}
+          </p>
+          <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900">{title}</h2>
+        </div>
+        <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-400">
+          <span className="w-8 h-px bg-slate-200" />
+          Swipe to explore
+        </div>
+      </div>
+
+      <div className="relative">
+        <div className="absolute inset-y-0 left-0 w-24 z-10 bg-gradient-to-r from-white to-transparent pointer-events-none" />
+        <div className="absolute inset-y-0 right-0 w-24 z-10 bg-gradient-to-l from-white to-transparent pointer-events-none" />
+
+        <div
+          className={`flex w-max gap-4 ${direction === "right" ? "event-marquee-right" : "event-marquee-left"}`}
+          style={{ "--event-speed": `${Math.max(22, EVENT_MARQUEE_SPEED)}s` }}
+        >
+          {repeated.map((event, index) => (
+            <a
+              key={`${event.id}-${index}`}
+              href={event.href || undefined}
+              onClick={(e) => !event.href && e.preventDefault()}
+              className="group relative w-[250px] sm:w-[300px] lg:w-[340px] aspect-[16/10] overflow-hidden rounded-2xl bg-slate-100 border border-slate-200 shrink-0"
+            >
+              {event.image ? (
+                <img
+                  src={event.image}
+                  alt={event.title}
+                  loading="lazy"
+                  className="absolute inset-0 w-full h-full object-cover transition duration-700 group-hover:scale-105"
+                />
+              ) : (
+                <div className="absolute inset-0 bg-gradient-to-br from-slate-200 to-slate-100" />
+              )}
+
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+
+              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 text-white">
+                <div className="flex items-center gap-3 text-[9px] font-bold uppercase tracking-[0.14em] text-white/75">
+                  {event.date && <span>{formatEventDate(event.date)}</span>}
+                  {event.time && <span>{event.time}</span>}
+                </div>
+                <h3 className="mt-1 text-base sm:text-lg font-bold line-clamp-2">{event.title}</h3>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <style>{`
+        .event-marquee-left,
+        .event-marquee-right {
+          animation-duration: var(--event-speed);
+          animation-timing-function: linear;
+          animation-iteration-count: infinite;
+          animation-play-state: running;
+        }
+        .event-marquee-left { animation-name: event-left; }
+        .event-marquee-right { animation-name: event-right; }
+        .event-marquee-left:hover,
+        .event-marquee-right:hover { animation-play-state: paused; }
+        @keyframes event-left {
+          from { transform: translateX(0); }
+          to { transform: translateX(-33.3333%); }
+        }
+        @keyframes event-right {
+          from { transform: translateX(-33.3333%); }
+          to { transform: translateX(0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .event-marquee-left,
+          .event-marquee-right { animation: none; }
+        }
+      `}</style>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------
+   EVENT COLLAGE
+------------------------------------------------------------------ */
+
+function EventCollage({ events }) {
+  const cards = events.slice(0, 14);
+  if (!cards.length) return null;
+
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 auto-rows-[150px] sm:auto-rows-[170px] gap-3">
+      {cards.map((event, index) => {
+        const layout = [
+          "col-span-2 row-span-2",
+          "col-span-1 row-span-1",
+          "col-span-1 row-span-2",
+          "col-span-2 row-span-1",
+          "col-span-1 row-span-1",
+          "col-span-1 row-span-2",
+          "col-span-2 row-span-2",
+          "col-span-1 row-span-1",
+          "col-span-1 row-span-1",
+          "col-span-2 row-span-1",
+          "col-span-1 row-span-2",
+          "col-span-1 row-span-1",
+          "col-span-2 row-span-2",
+          "col-span-1 row-span-1",
+        ][index % 14];
+
+        return (
+          <a
+            key={event.id || index}
+            href={event.href || undefined}
+            onClick={(e) => !event.href && e.preventDefault()}
+            className={`group relative overflow-hidden rounded-2xl bg-slate-100 ${layout}`}
+          >
+            {event.image ? (
+              <img
+                src={event.image}
+                alt={event.title}
+                loading="lazy"
+                className="absolute inset-0 w-full h-full object-cover transition duration-700 group-hover:scale-110"
+              />
+            ) : (
+              <div className="absolute inset-0 bg-slate-200" />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent opacity-90" />
+            <div className="absolute left-0 right-0 bottom-0 p-4 text-white">
+              {event.date && (
+                <div className="flex items-center gap-1.5 text-[9px] uppercase tracking-[0.15em] font-bold text-white/70">
+                  <CalendarDays size={11} />
+                  {formatEventDate(event.date)}
+                </div>
+              )}
+              <h3 className="mt-1 text-sm sm:text-base font-bold leading-tight line-clamp-2">
+                {event.title}
+              </h3>
+            </div>
+            <span className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+              <ExternalLink size={14} />
+            </span>
+          </a>
+        );
+      })}
+    </div>
   );
 }
 
@@ -1055,6 +1513,20 @@ export default function CollegePage() {
 
   const gallery = college?.gallery || [];
 
+  const events = useMemo(() => getEventList(college), [college]);
+
+  const videos = useMemo(() => getVideoList(college), [college]);
+
+  const upcomingEvents = useMemo(
+    () => events.filter((event) => !isPastEvent(event)),
+    [events]
+  );
+
+  const pastEvents = useMemo(
+    () => events.filter(isPastEvent),
+    [events]
+  );
+
   /* --------------------------------------------------------------
      FOOTER DATA
   -------------------------------------------------------------- */
@@ -1172,6 +1644,8 @@ export default function CollegePage() {
     { id: "about", label: "About" },
     courses.length > 0 && { id: "courses", label: "Courses" },
     achievements.length > 0 && { id: "achievements", label: "Achievements" },
+    videos.length > 0 && { id: "videos", label: "Videos" },
+    events.length > 0 && { id: "events", label: "Events" },
     { id: "gallery", label: "Gallery" },
   ].filter(Boolean);
 
@@ -1184,7 +1658,7 @@ export default function CollegePage() {
   ---------------------------------------------------------------- */
 
   return (
-    <div className="min-h-screen bg-white text-slate-800">
+    <div className="min-h-screen bg-[#fbfcfe] text-slate-800">
       {/* ==========================================================
           NAVBAR
       ========================================================== */}
@@ -1195,61 +1669,57 @@ export default function CollegePage() {
           HERO
       ========================================================== */}
 
-      {/* ==========================================================
-    HERO
-========================================================== */}
+      <section
+        id="home"
+        className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 text-white"
+        style={{
+          backgroundImage: college.hero_background_image
+            ? `linear-gradient(
+                180deg,
+                rgba(8, 20, 45, 0.28) 0%,
+                rgba(8, 20, 45, 0.48) 55%,
+                rgba(8, 20, 45, 0.68) 100%
+              ), url("${college.hero_background_image}")`
+            : undefined,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+        }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/10 via-transparent to-slate-950/20" />
 
-<section
-  id="home"
-  className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 text-white"
-  style={{
-    backgroundImage: college.hero_background_image
-      ? `linear-gradient(
-          180deg,
-          rgba(8, 20, 45, 0.28) 0%,
-          rgba(8, 20, 45, 0.48) 55%,
-          rgba(8, 20, 45, 0.68) 100%
-        ), url("${college.hero_background_image}")`
-      : undefined,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    backgroundRepeat: "no-repeat",
-  }}
->
-  <div className="absolute inset-0 bg-gradient-to-b from-slate-950/10 via-transparent to-slate-950/20" />
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pt-28 pb-32 sm:px-8">
+          <div className="mx-auto max-w-6xl text-center">
+            <div className="flex items-center justify-center gap-4 text-[10px] sm:text-xs font-bold uppercase tracking-[0.3em] text-white/90">
+              <span className="h-px w-8 bg-amber-400/80" />
+              {college.full_name || college.name}
+              <span className="h-px w-8 bg-amber-400/80" />
+            </div>
 
-  <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pt-28 pb-32 sm:px-8">
-    <div className="mx-auto max-w-6xl text-center">
-      <div className="flex items-center justify-center gap-4 text-[10px] sm:text-xs font-bold uppercase tracking-[0.3em] text-white/90">
-        <span className="h-px w-8 bg-amber-400/80" />
-        {college.full_name || college.name}
-        <span className="h-px w-8 bg-amber-400/80" />
-      </div>
+            <h1 className="mt-8 text-5xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-8xl">
+              {heroTitleParts.map((part, index) =>
+                /^(chapter|future)$/i.test(part) ? (
+                  <span key={index} className="text-[#ec0878]">
+                    {part}
+                  </span>
+                ) : (
+                  part
+                )
+              )}
+            </h1>
 
-      <h1 className="mt-8 text-5xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-8xl">
-        {heroTitleParts.map((part, index) =>
-          /^(chapter|future)$/i.test(part) ? (
-            <span key={index} className="text-[#ec0878]">
-              {part}
-            </span>
-          ) : (
-            part
-          )
+            <p className="mt-7 text-[10px] sm:text-xs font-bold uppercase tracking-[0.28em] text-white/85">
+              Shape your future at {college.name}
+            </p>
+          </div>
+        </div>
+
+        {college.location && (
+          <p className="absolute bottom-7 right-6 z-10 text-right text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.22em] text-white/90">
+            {college.location}
+          </p>
         )}
-      </h1>
-
-      <p className="mt-7 text-[10px] sm:text-xs font-bold uppercase tracking-[0.28em] text-white/85">
-        Shape your future at {college.name}
-      </p>
-    </div>
-  </div>
-
-  {college.location && (
-    <p className="absolute bottom-7 right-6 z-10 text-right text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.22em] text-white/90">
-      {college.location}
-    </p>
-  )}
-</section>
+      </section>
 
       {/* ==========================================================
           ABOUT
@@ -1348,52 +1818,114 @@ export default function CollegePage() {
       )}
 
       {/* ==========================================================
-          GALLERY
+          CAMPUS STORY / EVENTS & VIDEOS
+      ========================================================== */}
+
+      <section id="events" className="scroll-mt-20 bg-white">
+        <div className="max-w-7xl mx-auto px-5 lg:px-8 pt-16 sm:pt-20 lg:pt-24">
+          <div className="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(135deg,#f6f9ff_0%,#ffffff_48%,#fff5fa_100%)] border border-slate-200 px-6 py-10 sm:px-10 sm:py-12 lg:px-14">
+            <div className="absolute -right-24 -top-24 w-64 h-64 rounded-full bg-[#2D59B2]/8 blur-3xl" />
+            <div className="absolute -left-20 -bottom-24 w-64 h-64 rounded-full bg-[#ec0878]/8 blur-3xl" />
+
+            <div className="relative grid lg:grid-cols-[1fr_auto] items-end gap-8">
+              <div className="max-w-3xl">
+                <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.28em] text-[#2D59B2]">
+                  Beyond the classroom
+                </p>
+                <h2 className="mt-3 text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-900 leading-[1.05]">
+                  A campus full of moments worth remembering.
+                </h2>
+                <p className="mt-5 max-w-2xl text-sm sm:text-base leading-7 text-slate-500">
+                  Explore the events, people, performances, competitions and everyday
+                  experiences that give {college.name} its energy and community.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3 text-sm font-semibold text-slate-500">
+                <span className="w-2 h-2 rounded-full bg-[#ec0878]" />
+                Updated by the college
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {videos.length > 0 && (
+          <VideoShowcase videos={videos} collegeName={college.name} />
+        )}
+
+        {upcomingEvents.length > 0 && (
+          <EventMarquee
+            title="Upcoming Events"
+            eyebrow="Save the date"
+            events={upcomingEvents}
+            direction="left"
+            accent="blue"
+          />
+        )}
+
+        {pastEvents.length > 0 && (
+          <EventMarquee
+            title="Recent & Past Events"
+            eyebrow="Moments from campus"
+            events={pastEvents}
+            direction="right"
+            accent="pink"
+          />
+        )}
+      </section>
+
+      {/* ==========================================================
+          GALLERY COLLAGE
       ========================================================== */}
 
       <section
         id="gallery"
-        className="scroll-mt-20 py-20 lg:py-28 bg-slate-50"
+        className="scroll-mt-20 py-16 sm:py-20 lg:py-28 bg-[#f7f9fc]"
       >
         <div className="max-w-7xl mx-auto px-5 lg:px-8">
-          <SectionHeading
-            eyebrow="Life on campus"
-            title="Campus Life & Gallery"
-            description="Explore the activities, celebrations, achievements and experiences that make our campus special."
-          />
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 mb-10 sm:mb-12">
+            <div className="max-w-2xl">
+              <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.25em] text-[#2D59B2]">
+                Campus visual story
+              </p>
+              <h2 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900">
+                See campus life in motion.
+              </h2>
+              <p className="mt-4 text-slate-500 leading-7">
+                Browse a living collage of student life, arts, sports, celebrations,
+                clubs and campus experiences.
+              </p>
+            </div>
 
-          {/* CATEGORY FILTER */}
-
-          <div className="flex gap-3 overflow-x-auto pb-3 mb-9">
-            <button
-              type="button"
-              onClick={() => setActiveCategory("All")}
-              className={`shrink-0 px-5 py-2.5 rounded-full text-sm font-semibold transition ${
-                activeCategory === "All"
-                  ? "bg-[#2D59B2] text-white shadow-md"
-                  : "bg-white text-slate-600 border border-slate-200 hover:border-[#2D59B2] hover:text-[#2D59B2]"
-              }`}
-            >
-              All
-            </button>
-
-            {categories.map((category) => (
+            <div className="flex gap-2 overflow-x-auto pb-1">
               <button
                 type="button"
-                key={category.id}
-                onClick={() => setActiveCategory(String(category.id))}
-                className={`shrink-0 px-5 py-2.5 rounded-full text-sm font-semibold transition ${
-                  activeCategory === String(category.id)
+                onClick={() => setActiveCategory("All")}
+                className={`shrink-0 px-4 py-2.5 rounded-full text-xs font-bold transition ${
+                  activeCategory === "All"
                     ? "bg-[#2D59B2] text-white shadow-md"
                     : "bg-white text-slate-600 border border-slate-200 hover:border-[#2D59B2] hover:text-[#2D59B2]"
                 }`}
               >
-                {category.name}
+                All
               </button>
-            ))}
-          </div>
 
-          {/* GALLERY COLLAGE */}
+              {categories.map((category) => (
+                <button
+                  type="button"
+                  key={category.id}
+                  onClick={() => setActiveCategory(String(category.id))}
+                  className={`shrink-0 px-4 py-2.5 rounded-full text-xs font-bold transition ${
+                    activeCategory === String(category.id)
+                      ? "bg-[#2D59B2] text-white shadow-md"
+                      : "bg-white text-slate-600 border border-slate-200 hover:border-[#2D59B2] hover:text-[#2D59B2]"
+                  }`}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+          </div>
 
           {filteredImages.length > 0 ? (
             <GalleryCollage
@@ -1404,7 +1936,6 @@ export default function CollegePage() {
           ) : (
             <div className="bg-white border border-slate-200 rounded-2xl py-16 text-center">
               <ImageIcon size={42} className="mx-auto text-slate-300" />
-
               <h3 className="font-bold text-lg mt-4">
                 {gallery.length === 0
                   ? "Gallery Coming Soon"
@@ -1416,10 +1947,29 @@ export default function CollegePage() {
                         )?.name || ""
                       } images yet`}
               </h3>
-
               <p className="text-sm text-slate-500 mt-2">
                 Images uploaded by the college manager will appear here.
               </p>
+            </div>
+          )}
+
+          {events.length > 0 && (
+            <div className="mt-14 sm:mt-18">
+              <div className="flex items-end justify-between gap-5 mb-7">
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#ec0878]">
+                    Event archive
+                  </p>
+                  <h3 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900">
+                    All Event Moments
+                  </h3>
+                </div>
+                <p className="hidden sm:block text-sm text-slate-400">
+                  {events.length} event{events.length === 1 ? "" : "s"}
+                </p>
+              </div>
+
+              <EventCollage events={events} />
             </div>
           )}
         </div>
@@ -1583,8 +2133,10 @@ export default function CollegePage() {
                   {[
                     ["Home", "#home"],
                     ["About", "#about"],
-                    ["Achievements", "#achievements"],
-                  ].map(([label, href]) => (
+                    videos.length > 0 ? ["Videos", "#videos"] : null,
+                    events.length > 0 ? ["Events", "#events"] : null,
+                    ["Gallery", "#gallery"],
+                  ].filter(Boolean).map(([label, href]) => (
                     <a
                       key={label}
                       href={href}

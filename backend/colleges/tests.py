@@ -5,8 +5,33 @@ from django.test import TestCase
 from django.test import override_settings
 from django.contrib.auth import get_user_model
 from rest_framework.authtoken.models import Token
+from rest_framework.test import APIClient
 
 from .models import College, CollegeManager, GalleryCategory
+
+
+class CollegeAdminTests(TestCase):
+    def test_admin_can_create_college(self):
+        user_model = get_user_model()
+        admin_user = user_model.objects.create_superuser(
+            username="college-admin",
+            email="college-admin@example.com",
+            password="admin-password",
+        )
+        self.client.force_login(admin_user)
+
+        response = self.client.post(
+            "/admin/colleges/college/add/",
+            {
+                "name": "New College",
+                "location": "Kerala",
+                "is_active": "on",
+                "_save": "Save",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(College.objects.filter(name="New College").exists())
 
 
 class CollegeManagerAdminTests(TestCase):
@@ -47,6 +72,8 @@ class CollegeManagerAdminTests(TestCase):
 
 
 class GalleryCategoryApiTests(TestCase):
+    client_class = APIClient
+
     def test_category_list_creates_categories_for_each_college(self):
         user_model = get_user_model()
         first_college = College.objects.create(name="First College")
@@ -195,6 +222,8 @@ class GalleryCategoryApiTests(TestCase):
 
 
 class CollegeFooterApiTests(TestCase):
+    client_class = APIClient
+
     def test_footer_api_does_not_return_footer_description(self):
         user_model = get_user_model()
         college = College.objects.create(name="Footer Test College")
