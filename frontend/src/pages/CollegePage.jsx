@@ -1182,7 +1182,7 @@ export default function CollegePage() {
     { id: "gallery", label: "Gallery" },
   ].filter(Boolean);
 
-  const heroTitle = "This is mycollege";
+  const heroTitle = "This is my college";
   const heroDescription =
     college.heroDescription ||
     "Dance, music, sports and friendships. See real campus life before you choose.";
