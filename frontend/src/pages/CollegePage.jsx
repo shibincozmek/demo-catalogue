@@ -1874,7 +1874,6 @@ export default function CollegePage() {
 
   const year = new Date().getFullYear();
   const heroMeta = [year, college.name, college.location].filter(Boolean).join(" | ");
-  const aboutImage = gallery[0]?.image || college.hero_background_image || "";
   const footerImage = gallery[1]?.image || gallery[0]?.image || college.hero_background_image || "";
 
   return (
@@ -1913,7 +1912,7 @@ export default function CollegePage() {
             {college.full_name || college.name}
           </p>
 
-          <h1 className="mt-6 max-w-5xl font-display uppercase leading-[0.95] text-slate-900 text-[3.4rem] sm:text-8xl lg:text-[9.5rem]">
+          <h1 className="mt-6 max-w-5xl font-display uppercase leading-[0.95] text-slate-900 text-[2.5rem] sm:text-6xl lg:text-8xl">
             {heroTitleParts.map((part, index) =>
               /^(chapter|future)$/i.test(part) ? (
                 <span
@@ -1957,35 +1956,15 @@ export default function CollegePage() {
               Contact us
             </a>
           </div>
-        </div>
-      </section>
 
-      {/* ==========================================================
-          ABOUT
-      ========================================================== */}
-
-      <section id="about" className="scroll-mt-20 bg-[#f7fbfa] py-8 sm:py-12 lg:py-16">
-        <div className="max-w-7xl mx-auto px-5 lg:px-8">
-          <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,280px)_1fr] sm:gap-7 lg:grid-cols-[minmax(0,340px)_1fr] lg:gap-10">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border-4 border-teal-100 bg-slate-100">
-              {aboutImage ? (
-                <img
-                  src={aboutImage}
-                  alt={college.name}
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-              ) : (
-                <div className="absolute inset-0 bg-gradient-to-br from-slate-200 to-teal-100" />
-              )}
-
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-transparent" />
-
-              <p className="absolute bottom-4 left-5 -rotate-3 font-brush text-3xl text-white sm:text-4xl">
-                About us
-              </p>
-            </div>
-
-            <p className="whitespace-pre-line text-justify text-sm leading-7 text-slate-700 sm:text-base sm:leading-8 first-letter:float-left first-letter:mr-3 first-letter:font-display first-letter:text-7xl first-letter:leading-[0.8] first-letter:text-[#0f766e]">
+          <div
+            id="about"
+            className="scroll-mt-28 mt-8 max-w-4xl sm:mt-10"
+          >
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0f766e] sm:text-xs">
+              About the college
+            </p>
+            <p className="mt-2 max-w-3xl whitespace-pre-line text-left text-sm font-medium leading-7 text-slate-800 sm:text-base sm:leading-8">
               {college.about || "College information will be updated soon."}
             </p>
           </div>
