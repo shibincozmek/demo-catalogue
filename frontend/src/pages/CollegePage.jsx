@@ -20,6 +20,7 @@ import {
 
 import { collegeDemoData } from "../data/collegeData";
 import EventCollage from "./collage";
+import PosterStrip from "./posterstrip";
 
 const API_BASE = "http://127.0.0.1:8000/api";
 
@@ -1252,7 +1253,7 @@ export default function CollegePage() {
             href="#gallery"
             className="group inline-flex items-center gap-2 rounded-full bg-[#f6b943] px-6 py-3 text-sm font-bold text-slate-950 transition hover:bg-[#f3aa21]"
           >
-            Explore campus life
+            Enqure course
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/10">
               <ArrowRight
                 size={15}
@@ -1290,6 +1291,16 @@ export default function CollegePage() {
           />
         </div>
       </section>
+
+      <PosterStrip
+        posters={gallery
+          .map((item) => ({
+            src: item?.image,
+            alt: item?.description || `${college.name} poster`,
+          }))
+          .filter((item) => item.src)}
+        college={college.name}
+      />
 
       {/* ==========================================================
           ACHIEVEMENTS

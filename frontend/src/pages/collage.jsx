@@ -8,7 +8,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
  * <EventCollage images={["/img/event-1.jpg", "/img/event-2.jpg", ...]} />
  * Use 8 to 16 different photos. Hover pauses the movement.
  */
-const PATTERNS = [[.42, .58], [.34, .33, .33], [.5, .5], [.4, .6], [.3, .4, .3], [.55, .45]];
+const PATTERNS = [
+  [.42, .58],
+  [.24, .24, .26, .26],
+  [.34, .33, .33],
+  [.28, .24, .24, .24],
+  [.5, .5],
+  [.22, .26, .26, .26],
+  [.4, .6],
+  [.2, .2, .2, .2, .2],
+  [.3, .4, .3],
+  [.55, .45],
+];
 const MIN = 0.38, P = 1.6, GAP = 10;
 const FALLBACK = ["#d9822b,#7a2a1c", "#2e7d4f,#0f3d2a", "#7b3fe4,#1d1147", "#e5484d,#4a1230", "#2d6cdf,#10244f", "#f2b84b,#c2257a"];
 const sAt = (t, V) => Math.max(MIN, 1 - Math.pow(Math.min(t / V, 1.2), P) * (1 - MIN));
@@ -25,8 +36,8 @@ export default function EventCollage({ images = [], speed = 22 }) {
     return () => ro.disconnect();
   }, []);
 
-  const H0 = Math.max(260, Math.min(480, w * 0.46));
-  const W0 = H0 * 0.56;
+  const H0 = Math.max(280, Math.min(520, w * 0.49));
+  const W0 = H0 * 0.62;
   const pitch = W0 + GAP;
   const V = w / 2 / (1 - (1 - MIN) / (P + 1));
   const N = Math.ceil((2 * V) / pitch) + 3;
