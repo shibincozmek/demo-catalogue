@@ -97,3 +97,43 @@ class GalleryCategoryApiTests(TestCase):
             GalleryCategory.objects.filter(college=second_college).count(),
             len(expected_names),
         )
+
+    def test_custom_category_is_returned_only_for_its_college(self):
+        user_model = get_user_model()
+        college = College.objects.create(name="Custom Category College")
+        user = user_model.objects.create_user(
+            username="category-manager",
+            password="password",
+        )
+        CollegeManager.objects.create(user=user, college=college)
+        token = Token.objects.create(user=user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+        create_response = self.client.post(
+            "/api/cm/gallery/categories/",
+            {"name": "Graduation Day"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(create_response.status_code, 201)
+        category = create_response.json()["category"]
+        self.assertEqual(category["name"], "Graduation Day")
+
+        other_college = College.objects.create(name="Other College")
+        college_response = self.client.get(
+            f"/api/public/colleges/{college.slug}/"
+        )
+        other_response = self.client.get(
+            f"/api/public/colleges/{other_college.slug}/"
+        )
+
+        college_category_names = {
+            item["name"]
+            for item in college_response.json()["gallery_categories"]
+        }
+        other_category_names = {
+            item["name"]
+            for item in other_response.json()["gallery_categories"]
+        }
+        self.assertIn("Graduation Day", college_category_names)
+        self.assertNotIn("Graduation Day", other_category_names)

@@ -85,6 +85,9 @@ const CMDashboard = () => {
 
   const [galleryFilter, setGalleryFilter] = useState("All");
   const [galleryCategory, setGalleryCategory] = useState("");
+  const [newGalleryCategory, setNewGalleryCategory] = useState("");
+  const [creatingGalleryCategory, setCreatingGalleryCategory] =
+    useState(false);
   const [galleryDescription, setGalleryDescription] = useState("");
 
   // FOOTER
@@ -511,6 +514,47 @@ const CMDashboard = () => {
     } finally {
       setSaving(false);
       e.target.value = "";
+    }
+  };
+
+  const handleCreateGalleryCategory = async (e) => {
+    e.preventDefault();
+
+    const name = newGalleryCategory.trim();
+
+    if (!name) {
+      setActionError("Please enter a category name.");
+      return;
+    }
+
+    try {
+      setCreatingGalleryCategory(true);
+      clearMessages();
+
+      const response = await cmApi.createCategory({ name });
+      const category = response.category;
+
+      if (!category?.id) {
+        throw new Error("The category could not be created.");
+      }
+
+      setGalleryCategories((previous) => {
+        const existing = previous.some(
+          (item) => String(item.id) === String(category.id)
+        );
+
+        return existing
+          ? previous
+          : [...previous, category];
+      });
+      setGalleryCategory(String(category.id));
+      setNewGalleryCategory("");
+      setSuccessMessage(response.message || "Category added successfully.");
+    } catch (error) {
+      console.error("Gallery category creation error:", error);
+      setActionError(error.message || "Unable to create the category.");
+    } finally {
+      setCreatingGalleryCategory(false);
     }
   };
 
@@ -1308,9 +1352,48 @@ const CMDashboard = () => {
 
                     {galleryCategories.length === 0 && (
                       <p className="text-xs text-red-500 mt-2">
-                        No gallery categories found. Create categories first.
+                        No gallery categories are available.
                       </p>
                     )}
+
+                    <form
+                      onSubmit={handleCreateGalleryCategory}
+                      className="mt-4 flex flex-col sm:flex-row gap-2"
+                    >
+                      <input
+                        type="text"
+                        value={newGalleryCategory}
+                        onChange={(e) =>
+                          setNewGalleryCategory(e.target.value)
+                        }
+                        maxLength={100}
+                        placeholder="Add a custom category"
+                        aria-label="New gallery category name"
+                        className="min-w-0 flex-1 border border-slate-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#2D59B2]"
+                      />
+
+                      <button
+                        type="submit"
+                        disabled={
+                          creatingGalleryCategory ||
+                          !newGalleryCategory.trim()
+                        }
+                        className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50"
+                      >
+                        {creatingGalleryCategory ? (
+                          <Loader2 size={16} className="animate-spin" />
+                        ) : (
+                          <Plus size={16} />
+                        )}
+                        {creatingGalleryCategory
+                          ? "Adding..."
+                          : "Add Category"}
+                      </button>
+                    </form>
+
+                    <p className="text-xs text-slate-400 mt-2">
+                      Custom categories appear only on this college's website.
+                    </p>
                   </div>
 
                   <div>

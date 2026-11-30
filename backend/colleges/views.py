@@ -87,10 +87,9 @@ def college_data(request, college):
     }
 
 
-def valid_gallery_categories(college):
+def active_gallery_categories(college):
     """
-    Return only the four permitted categories.
-    Numeric category names and slugs are never returned.
+    Return active categories for this college, excluding numeric legacy rows.
     """
 
     return (
@@ -98,8 +97,8 @@ def valid_gallery_categories(college):
         .filter(
             college=college,
             is_active=True,
-            name__in=ALLOWED_GALLERY_CATEGORIES,
         )
+        .exclude(name__regex=r"^\d+$")
         .order_by("display_order", "name")
     )
 
@@ -126,8 +125,7 @@ def get_gallery_category_by_id(college, category_id):
         id=category_id,
         college=college,
         is_active=True,
-        name__in=ALLOWED_GALLERY_CATEGORIES,
-    ).first()
+    ).exclude(name__regex=r"^\d+$").first()
 
 
 # --------------------------------------------------
@@ -484,10 +482,10 @@ def cm_gallery_categories(request):
             status=status.HTTP_403_FORBIDDEN,
         )
 
-    # GET: Ensure this college has the standard categories, then return them.
+    # GET: Ensure standard categories exist, then return this college's categories.
     if request.method == "GET":
         ensure_gallery_categories(college)
-        categories = valid_gallery_categories(college)
+        categories = active_gallery_categories(college)
 
         serializer = GalleryCategorySerializer(
             categories,
@@ -496,36 +494,40 @@ def cm_gallery_categories(request):
 
         return Response(serializer.data)
 
-    # POST: Allow only the four configured category names.
+    # POST: Create a category scoped to the logged-in CM's college.
     name = str(request.data.get("name", "")).strip()
 
-    matching_category = next(
-        (
-            category_name
-            for category_name in ALLOWED_GALLERY_CATEGORIES
-            if category_name.lower() == name.lower()
-        ),
-        None,
-    )
-
-    if not matching_category:
+    if not name:
         return Response(
-            {
-                "message": (
-                    "Only Sports, Events, Campus and Arts "
-                    "categories are allowed."
-                )
-            },
+            {"name": ["Please enter a category name."]},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    category_slug = slugify(matching_category)
+    if len(name) > 100:
+        return Response(
+            {"name": ["Category names must be 100 characters or fewer."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if name.isdigit():
+        return Response(
+            {"name": ["Category names cannot contain only numbers."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    category_slug = slugify(name)
+
+    if not category_slug:
+        return Response(
+            {"name": ["Enter a category name containing letters or numbers."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     category, created = GalleryCategory.objects.get_or_create(
         college=college,
         slug=category_slug,
         defaults={
-            "name": matching_category,
+            "name": name,
             "is_active": True,
         },
     )
@@ -581,8 +583,8 @@ def cm_gallery(request):
                 college=college,
                 is_active=True,
                 category__is_active=True,
-                category__name__in=ALLOWED_GALLERY_CATEGORIES,
             )
+            .exclude(category__name__regex=r"^\d+$")
             .select_related("category")
             .order_by("display_order", "-created_at")
         )
@@ -639,8 +641,7 @@ def cm_gallery(request):
         return Response(
             {
                 "category": [
-                    "Please select an existing category: "
-                    "Sports, Events, Campus or Arts."
+                    "Please select an active category belonging to your college."
                 ]
             },
             status=status.HTTP_400_BAD_REQUEST,

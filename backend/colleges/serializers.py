@@ -246,6 +246,7 @@ class PublicCollegeSerializer(serializers.ModelSerializer):
         items = (
             obj.gallery_items
             .filter(is_active=True)
+            .exclude(category__name__regex=r"^\d+$")
             .select_related("category")
             .order_by("display_order", "-id")
         )
@@ -260,6 +261,7 @@ class PublicCollegeSerializer(serializers.ModelSerializer):
         items = (
             obj.gallery_categories
             .filter(is_active=True)
+            .exclude(name__regex=r"^\d+$")
             .order_by("display_order", "name")
         )
 
