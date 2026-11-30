@@ -67,8 +67,6 @@ const CMDashboard = () => {
 
   // ABOUT
   const [about, setAbout] = useState("");
-  const [vision, setVision] = useState("");
-  const [mission, setMission] = useState("");
 
   // HERO BACKGROUND IMAGE
   const [heroImage, setHeroImage] = useState(null);
@@ -131,8 +129,6 @@ const CMDashboard = () => {
         setProfile(profileData);
 
         setAbout(profileData.college?.about || "");
-        setVision(profileData.college?.vision || "");
-        setMission(profileData.college?.mission || "");
 
         // Load current hero background image
         setHeroPreview(
@@ -260,7 +256,7 @@ const CMDashboard = () => {
   };
 
   // ==========================================
-  // SAVE ABOUT, VISION, MISSION AND HERO IMAGE
+  // SAVE ABOUT AND HERO IMAGE
   // ==========================================
 
   const handleSaveAbout = async (e) => {
@@ -273,8 +269,6 @@ const CMDashboard = () => {
       const formData = new FormData();
 
       formData.append("about", about);
-      formData.append("vision", vision);
-      formData.append("mission", mission);
 
       if (heroImage) {
         formData.append(
@@ -949,38 +943,6 @@ const CMDashboard = () => {
                   <p className="text-xs text-slate-400 mt-2">
                     This content will appear in the About section of your public college website.
                   </p>
-                </div>
-
-                {/* VISION */}
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Vision
-                  </label>
-
-                  <textarea
-                    rows={3}
-                    value={vision}
-                    onChange={(e) => setVision(e.target.value)}
-                    placeholder="Enter your college vision..."
-                    className="w-full rounded-xl border border-slate-200 p-4 text-sm outline-none focus:border-[#2D59B2] focus:ring-4 focus:ring-blue-50 resize-y"
-                  />
-                </div>
-
-                {/* MISSION */}
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Mission
-                  </label>
-
-                  <textarea
-                    rows={3}
-                    value={mission}
-                    onChange={(e) => setMission(e.target.value)}
-                    placeholder="Enter your college mission..."
-                    className="w-full rounded-xl border border-slate-200 p-4 text-sm outline-none focus:border-[#2D59B2] focus:ring-4 focus:ring-blue-50 resize-y"
-                  />
                 </div>
 
                 {/* HERO BACKGROUND IMAGE */}

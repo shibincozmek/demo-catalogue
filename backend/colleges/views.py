@@ -83,8 +83,6 @@ def college_data(request, college):
         "hero_background_image": hero_background_image,
         "location": college.location,
         "about": college.about,
-        "vision": college.vision,
-        "mission": college.mission,
         "public_url": college.public_url_path,
     }
 
@@ -104,6 +102,18 @@ def valid_gallery_categories(college):
         )
         .order_by("display_order", "name")
     )
+
+
+def ensure_gallery_categories(college):
+    for name in ALLOWED_GALLERY_CATEGORIES:
+        GalleryCategory.objects.get_or_create(
+            college=college,
+            slug=slugify(name),
+            defaults={
+                "name": name,
+                "is_active": True,
+            },
+        )
 
 
 def get_gallery_category_by_id(college, category_id):
@@ -474,8 +484,9 @@ def cm_gallery_categories(request):
             status=status.HTTP_403_FORBIDDEN,
         )
 
-    # GET: Return the four existing categories.
+    # GET: Ensure this college has the standard categories, then return them.
     if request.method == "GET":
+        ensure_gallery_categories(college)
         categories = valid_gallery_categories(college)
 
         serializer = GalleryCategorySerializer(

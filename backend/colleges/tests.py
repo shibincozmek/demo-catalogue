@@ -1,7 +1,8 @@
 from django.test import TestCase
 from django.contrib.auth import get_user_model
+from rest_framework.authtoken.models import Token
 
-from .models import College, CollegeManager
+from .models import College, CollegeManager, GalleryCategory
 
 
 class CollegeManagerAdminTests(TestCase):
@@ -39,3 +40,60 @@ class CollegeManagerAdminTests(TestCase):
             f"/admin/colleges/collegemanager/{manager.pk}/change/"
         )
         self.assertContains(response, "http://localhost:5173/cm/login")
+
+
+class GalleryCategoryApiTests(TestCase):
+    def test_category_list_creates_categories_for_each_college(self):
+        user_model = get_user_model()
+        first_college = College.objects.create(name="First College")
+        first_user = user_model.objects.create_user(
+            username="first-manager",
+            password="password",
+        )
+        CollegeManager.objects.create(
+            user=first_user,
+            college=first_college,
+        )
+        first_token = Token.objects.create(user=first_user)
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Token {first_token.key}"
+        )
+        first_response = self.client.get("/api/cm/gallery/categories/")
+
+        expected_names = {"Sports", "Events", "Campus", "Arts"}
+        self.assertEqual(first_response.status_code, 200)
+        self.assertEqual(
+            {category["name"] for category in first_response.json()},
+            expected_names,
+        )
+        self.assertEqual(
+            GalleryCategory.objects.filter(college=first_college).count(),
+            len(expected_names),
+        )
+
+        second_college = College.objects.create(name="Second College")
+        second_user = user_model.objects.create_user(
+            username="second-manager",
+            password="password",
+        )
+        CollegeManager.objects.create(
+            user=second_user,
+            college=second_college,
+        )
+        second_token = Token.objects.create(user=second_user)
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Token {second_token.key}"
+        )
+        second_response = self.client.get("/api/cm/gallery/categories/")
+
+        self.assertEqual(second_response.status_code, 200)
+        self.assertEqual(
+            {category["name"] for category in second_response.json()},
+            expected_names,
+        )
+        self.assertEqual(
+            GalleryCategory.objects.filter(college=second_college).count(),
+            len(expected_names),
+        )

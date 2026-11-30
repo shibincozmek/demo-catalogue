@@ -10,8 +10,6 @@ import {
   BookOpen,
   Trophy,
   Image as ImageIcon,
-  Target,
-  Eye,
   Phone,
   Mail,
   Globe,
@@ -1269,42 +1267,12 @@ export default function CollegePage() {
           <SectionHeading
             eyebrow="Get to know us"
             title={`Discover ${college.name}`}
-            description="Learn about our institution, our values and the opportunities we provide."
+            description="Learn about our institution and the opportunities we provide."
           />
 
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-20">
-            <div>
-              <p className="text-slate-600 leading-8 text-lg whitespace-pre-line">
-                {college.about || "College information will be updated soon."}
-              </p>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-5">
-              <div className="bg-[#f3f6ff] rounded-2xl p-7">
-                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-[#2D59B2]">
-                  <Eye size={25} />
-                </div>
-
-                <h3 className="font-bold text-xl mt-5">Our Vision</h3>
-
-                <p className="text-sm text-slate-600 leading-7 mt-3 whitespace-pre-line">
-                  {college.vision || "Our vision will be updated soon."}
-                </p>
-              </div>
-
-              <div className="bg-[#fff4f8] rounded-2xl p-7">
-                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-[#e9028c]">
-                  <Target size={25} />
-                </div>
-
-                <h3 className="font-bold text-xl mt-5">Our Mission</h3>
-
-                <p className="text-sm text-slate-600 leading-7 mt-3 whitespace-pre-line">
-                  {college.mission || "Our mission will be updated soon."}
-                </p>
-              </div>
-            </div>
-          </div>
+          <p className="max-w-4xl text-slate-600 leading-8 text-lg whitespace-pre-line">
+            {college.about || "College information will be updated soon."}
+          </p>
         </div>
       </section>
 

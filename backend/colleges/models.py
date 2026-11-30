@@ -36,10 +36,6 @@ class College(models.Model):
         blank=True
     )
 
-    vision = models.TextField(blank=True)
-
-    mission = models.TextField(blank=True)
-
     is_active = models.BooleanField(default=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
