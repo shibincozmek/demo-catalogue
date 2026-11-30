@@ -701,21 +701,22 @@ const CMDashboard = () => {
       {/* HEADER */}
 
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div className="max-w-[1600px] mx-auto px-5 lg:px-8 h-20 flex items-center justify-between">
+        <div className="max-w-[1600px] mx-auto px-5 lg:px-8 min-h-20 py-2 flex items-center justify-between gap-3">
 
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-blue-50 text-[#2D59B2] flex items-center justify-center">
-              <GraduationCap size={25} />
-            </div>
-
-            <div>
-              <h2 className="font-bold text-slate-800">
-                College Catalogue
-              </h2>
-
-              <p className="text-xs text-slate-400">
-                Management Portal
-              </p>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-24 h-16 sm:w-40 sm:h-20 shrink-0 flex items-center justify-center overflow-hidden">
+              {college.logo ? (
+                <img
+                  src={college.logo}
+                  alt={college.name}
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <GraduationCap
+                  size={32}
+                  className="text-[#2D59B2]"
+                />
+              )}
             </div>
           </div>
 
@@ -749,31 +750,7 @@ const CMDashboard = () => {
 
         {/* SIDEBAR */}
 
-        <aside className="lg:w-64 shrink-0 bg-white lg:min-h-[calc(100vh-80px)] border-b lg:border-b-0 lg:border-r border-slate-200 p-4 lg:p-5">
-
-          <div className="flex items-center gap-3 p-3 mb-5">
-            <div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center overflow-hidden">
-              {college.logo ? (
-                <img
-                  src={college.logo}
-                  alt={college.name}
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <Building2 className="text-slate-400" />
-              )}
-            </div>
-
-            <div className="min-w-0">
-              <p className="font-bold text-slate-800 truncate">
-                {college.name}
-              </p>
-
-              <p className="text-xs text-slate-400 truncate">
-                {college.location || "College Manager"}
-              </p>
-            </div>
-          </div>
+        <aside className="lg:w-64 shrink-0 bg-white lg:min-h-[calc(100vh-96px)] border-b lg:border-b-0 lg:border-r border-slate-200 p-4 lg:p-5">
 
           <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 px-3 mb-3">
             Management
@@ -860,32 +837,26 @@ const CMDashboard = () => {
               <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
 
-                  <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center">
+                  <div className="flex flex-col items-start gap-2">
+                    <div className="w-40 h-28 sm:w-44 sm:h-32 shrink-0 overflow-hidden flex items-center justify-start">
                       {college.logo ? (
                         <img
                           src={college.logo}
                           alt={college.name}
-                          className="w-full h-full object-contain"
+                          className="w-full h-full object-contain object-left"
                         />
                       ) : (
                         <Building2
-                          size={28}
+                          size={48}
                           className="text-slate-400"
                         />
                       )}
                     </div>
 
-                    <div>
-                      <h2 className="text-xl font-bold text-slate-800">
-                        {college.name}
-                      </h2>
-
-                      <p className="text-sm text-slate-500 flex items-center gap-1 mt-1">
-                        <MapPin size={14} />
-                        {college.location || "Location not added"}
-                      </p>
-                    </div>
+                    <p className="text-sm text-slate-500 flex items-center gap-1">
+                      <MapPin size={14} />
+                      {college.location || "Location not added"}
+                    </p>
                   </div>
 
                   <button
