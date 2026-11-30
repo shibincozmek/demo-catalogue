@@ -3,12 +3,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 
 import {
-  GraduationCap,
   MapPin,
   ArrowRight,
   Building2,
   BookOpen,
-  Image as ImageIcon,
   Play,
   ChevronLeft,
   ChevronRight,
@@ -18,11 +16,10 @@ import {
   Phone,
   Mail,
   Globe,
-  Menu,
-  X,
 } from "lucide-react";
 
 import { collegeDemoData } from "../data/collegeData";
+import EventCollage from "./collage";
 
 const API_BASE = "http://127.0.0.1:8000/api";
 
@@ -30,76 +27,7 @@ const API_BASE = "http://127.0.0.1:8000/api";
    GALLERY CONFIGURATION
 ------------------------------------------------------------------ */
 
-const HOLD_MS = 4000;
-const TRANSITION_MS = 800;
-
 const VIDEO_AUTOPLAY = true;
-
-// A rotating three-column gallery grid.
-const COLLAGE_ROWS = [
-  [1, 1, 1],
-  [1, 1, 1],
-  [1, 1, 1],
-];
-
-const TILE_COUNT = COLLAGE_ROWS.flat().length;
-
-// Row height at each screen size
-const ROW_HEIGHT = "h-[min(19vw,230px)]";
-const SINGLE_HEIGHT = "h-[260px] sm:h-[420px]";
-
-const COLLAGE_CSS = `
-  .cg-in,
-  .cg-out,
-  .cg-pop {
-    animation-fill-mode: both;
-  }
-
-  .cg-in {
-    animation: cg-slide-in var(--cg-t, 800ms)
-      cubic-bezier(0.65, 0, 0.35, 1) both;
-  }
-
-  .cg-out {
-    animation: cg-slide-out var(--cg-t, 800ms)
-      cubic-bezier(0.65, 0, 0.35, 1) both;
-  }
-
-  .cg-fade {
-    animation: cg-fade 300ms ease-out both;
-  }
-
-  .cg-pop {
-    animation: cg-pop 650ms
-      cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  @keyframes cg-slide-in {
-    from { transform: translate3d(100%, 0, 0); }
-    to { transform: translate3d(0, 0, 0); }
-  }
-
-  @keyframes cg-slide-out {
-    from { transform: translate3d(0, 0, 0); }
-    to { transform: translate3d(-100%, 0, 0); }
-  }
-
-  @keyframes cg-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
-  @keyframes cg-pop {
-    from {
-      opacity: 0;
-      transform: translateY(18px) scale(0.96);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-`;
 
 /* ------------------------------------------------------------------
    FONTS (display + brush accent). Falls back to Impact / cursive offline.
@@ -506,244 +434,6 @@ function SocialLink({ href, label, children }) {
 }
 
 /* ------------------------------------------------------------------
-   NAVBAR
-   - Transparent-white at the top, frosted glass + shadow on scroll
-   - Header and logo shrink slightly once the page is scrolled
-   - Active link follows the section currently in view (scrollspy)
-   - Mobile: hamburger with an animated dropdown panel
------------------------------------------------------------------- */
-
-function Navbar({ college, links, ctaHref }) {
-  const [scrolled, setScrolled] = useState(
-    () => typeof window !== "undefined" && window.scrollY > 8
-  );
-
-  const [open, setOpen] = useState(false);
-
-  const [activeId, setActiveId] = useState("home");
-
-  const idsKey = links.map((link) => link.id).join(",");
-
-  // Smooth scrolling for in-page anchors.
-  useEffect(() => {
-    const root = document.documentElement;
-    const previous = root.style.scrollBehavior;
-
-    root.style.scrollBehavior = "smooth";
-
-    return () => {
-      root.style.scrollBehavior = previous;
-    };
-  }, []);
-
-  // Style change on scroll.
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  // Highlight the section that is currently in view.
-  useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveId(entry.target.id);
-          }
-        });
-      },
-      { rootMargin: "-45% 0px -50% 0px", threshold: 0 }
-    );
-
-    idsKey.split(",").forEach((id) => {
-      const node = document.getElementById(id);
-
-      if (node) observer.observe(node);
-    });
-
-    return () => observer.disconnect();
-  }, [idsKey]);
-
-  // Close the mobile menu with Escape or when resizing to desktop.
-  useEffect(() => {
-    const onKey = (event) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-
-    const onResize = () => {
-      if (window.innerWidth >= 1024) setOpen(false);
-    };
-
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onResize);
-
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onResize);
-    };
-  }, []);
-
-  return (
-    <header className="fixed inset-x-0 top-5 z-50 px-4">
-      <div
-        className={`max-w-7xl mx-auto border backdrop-blur-xl shadow-[0_12px_36px_rgba(15,23,42,0.12)] transition-all duration-300 ${
-          scrolled || open
-            ? "bg-white/95 border-slate-200"
-            : "bg-white/85 border-white/80"
-        } ${open ? "rounded-[2rem]" : "rounded-full"}`}
-      >
-        <div
-          className={`px-4 sm:px-7 flex items-center justify-between gap-4 transition-all duration-300 ${
-            scrolled ? "h-16" : "h-[76px]"
-          }`}
-        >
-          {/* LOGO */}
-
-          <a
-            href="#home"
-            aria-label={`${college.name} home`}
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-3 min-w-0"
-          >
-            {college.logo ? (
-              <span className="flex items-center rounded-xl bg-white px-2.5 py-1 shrink-0">
-                <img
-                  src={college.logo}
-                  alt={college.name}
-                  className={`w-auto max-w-[140px] sm:max-w-[160px] object-contain transition-all duration-300 ${
-                    scrolled ? "h-7 sm:h-8" : "h-8 sm:h-10"
-                  }`}
-                />
-              </span>
-            ) : (
-              <>
-                <span className="w-11 h-11 rounded-xl bg-[#0f766e] text-white flex items-center justify-center shrink-0">
-                  <GraduationCap size={24} />
-                </span>
-
-                <span className="font-display uppercase text-lg text-slate-900 truncate">
-                  {college.name}
-                </span>
-              </>
-            )}
-          </a>
-
-          {/* DESKTOP LINKS */}
-
-          <nav
-            aria-label="Primary"
-            className="hidden lg:flex items-center gap-7"
-          >
-            {links.map((link) => {
-              const isActive = activeId === link.id;
-
-              return (
-                <a
-                  key={link.id}
-                  href={`#${link.id}`}
-                  aria-current={isActive ? "true" : undefined}
-                  className={`relative py-2 text-[10px] uppercase tracking-[0.18em] font-bold transition-all duration-200 ${
-                    isActive
-                      ? "text-slate-900 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:bg-[#0f766e]"
-                      : "text-slate-600 hover:text-[#0f766e]"
-                  }`}
-                >
-                  {link.label}
-                </a>
-              );
-            })}
-          </nav>
-
-          {/* ACTIONS */}
-
-          <div className="flex items-center gap-3">
-            <a
-              href={ctaHref}
-              className="group hidden sm:inline-flex items-center gap-2 bg-[#0f766e] text-white pl-5 pr-3 py-2.5 rounded-full text-[10px] uppercase tracking-wider font-bold hover:bg-[#115e59] transition-all duration-300"
-            >
-              Contact Us
-              <span className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center">
-                <ArrowRight
-                  size={15}
-                  className="transition-transform duration-300 group-hover:translate-x-0.5"
-                />
-              </span>
-            </a>
-
-            <button
-              type="button"
-              onClick={() => setOpen((value) => !value)}
-              aria-expanded={open}
-              aria-controls="mobile-menu"
-              aria-label={open ? "Close menu" : "Open menu"}
-              className="lg:hidden w-11 h-11 flex items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:border-[#0f766e] hover:text-[#0f766e] transition"
-            >
-              {open ? <X size={22} /> : <Menu size={22} />}
-            </button>
-          </div>
-        </div>
-
-        {/* MOBILE MENU */}
-        <div
-          id="mobile-menu"
-          className={`lg:hidden grid transition-[grid-template-rows] duration-300 ease-out ${
-            open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-          }`}
-        >
-          <div className="overflow-hidden">
-            <nav
-              aria-label="Mobile"
-              className="px-5 pb-6 pt-2 flex flex-col gap-1"
-            >
-              {links.map((link) => {
-                const isActive = activeId === link.id;
-
-                return (
-                  <a
-                    key={link.id}
-                    href={`#${link.id}`}
-                    tabIndex={open ? 0 : -1}
-                    onClick={() => setOpen(false)}
-                    aria-current={isActive ? "true" : undefined}
-                    className={`flex items-center justify-between px-4 py-3.5 rounded-xl text-base font-semibold transition ${
-                      isActive
-                        ? "bg-teal-50 text-slate-900"
-                        : "text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    {link.label}
-
-                    <ArrowRight
-                      size={17}
-                      className={isActive ? "text-[#0f766e]" : "opacity-30"}
-                    />
-                  </a>
-                );
-              })}
-
-              <a
-                href={ctaHref}
-                tabIndex={open ? 0 : -1}
-                onClick={() => setOpen(false)}
-                className="mt-3 inline-flex items-center justify-center gap-2 bg-[#0f766e] text-white px-5 py-3.5 rounded-xl text-base font-semibold hover:bg-[#115e59] transition"
-              >
-                Contact Us
-                <ArrowRight size={18} />
-              </a>
-            </nav>
-          </div>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-/* ------------------------------------------------------------------
    REDUCED MOTION
 ------------------------------------------------------------------ */
 
@@ -769,325 +459,6 @@ function usePrefersReducedMotion() {
   }, []);
 
   return reduced;
-}
-
-/* ------------------------------------------------------------------
-   COLLAGE VISIBILITY
------------------------------------------------------------------- */
-
-function useCollageActive(ref) {
-  const [seen, setSeen] = useState(false);
-  const [inView, setInView] = useState(false);
-  const [tabVisible, setTabVisible] = useState(true);
-
-  useEffect(() => {
-    const node = ref.current;
-
-    if (!node) return;
-
-    if (typeof IntersectionObserver === "undefined") {
-      setSeen(true);
-      setInView(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setInView(entry.isIntersecting);
-
-        if (entry.isIntersecting) {
-          setSeen(true);
-        }
-      },
-      { threshold: 0.15 }
-    );
-
-    observer.observe(node);
-
-    return () => observer.disconnect();
-  }, [ref]);
-
-  useEffect(() => {
-    const onChange = () => {
-      setTabVisible(document.visibilityState === "visible");
-    };
-
-    document.addEventListener("visibilitychange", onChange);
-
-    return () => {
-      document.removeEventListener("visibilitychange", onChange);
-    };
-  }, []);
-
-  return {
-    seen,
-    active: inView && tabVisible,
-  };
-}
-
-/* ------------------------------------------------------------------
-   COLLAGE TILE
------------------------------------------------------------------- */
-
-function CollageTile({
-  src,
-  slot,
-  grow,
-  revealed,
-  reduceMotion,
-  transition,
-  alt,
-  description,
-  category,
-}) {
-  const [layers, setLayers] = useState({
-    cur: src,
-    prev: null,
-    tick: 0,
-  });
-
-  // Load and decode the next image first, then start the slide.
-  // This removes the blank flash when the picture changes.
-  useEffect(() => {
-    let cancelled = false;
-
-    const show = () => {
-      if (cancelled) return;
-
-      setLayers((current) =>
-        current.cur === src
-          ? current
-          : {
-              cur: src,
-              prev: current.cur,
-              tick: current.tick + 1,
-            }
-      );
-    };
-
-    const img = new Image();
-
-    img.src = src;
-
-    if (img.decode) {
-      img.decode().then(show).catch(show);
-    } else {
-      img.onload = show;
-      img.onerror = show;
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [src]);
-
-  return (
-    <div
-      className={`group relative h-full min-w-0 overflow-hidden border-2 border-slate-100 bg-slate-200 ${
-        revealed && !reduceMotion ? "cg-pop" : ""
-      }`}
-      style={{
-        flex: `${grow} 1 0%`,
-        "--cg-t": `${transition}ms`,
-        animationDelay: `${slot * 40}ms`,
-        opacity: revealed || reduceMotion ? undefined : 0,
-      }}
-    >
-      <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-[1.04]">
-        {layers.prev && (
-          <img
-            key={`prev-${layers.tick}`}
-            src={layers.prev}
-            alt=""
-            aria-hidden="true"
-            className={`absolute inset-0 w-full h-full object-cover ${
-              reduceMotion ? "" : "cg-out"
-            }`}
-          />
-        )}
-
-        <img
-          key={`cur-${layers.tick}`}
-          src={layers.cur}
-          alt={alt}
-          className={`absolute inset-0 w-full h-full object-cover ${
-            layers.tick > 0 ? (reduceMotion ? "cg-fade" : "cg-in") : ""
-          }`}
-        />
-      </div>
-
-      {/* CATEGORY AND DESCRIPTION (shown on hover) */}
-
-      {(category || description) && (
-        <div className="absolute inset-x-0 bottom-0 z-10 p-2 sm:p-3 bg-gradient-to-t from-black/85 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition duration-300">
-          {category && (
-            <p className="text-[8px] sm:text-[10px] font-bold uppercase tracking-[0.16em] text-white/80">
-              {category}
-            </p>
-          )}
-
-          {description && (
-            <p className="text-[10px] sm:text-sm font-semibold text-white mt-0.5 line-clamp-2">
-              {description}
-            </p>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------
-   COLLAGE
-   Light background, rotating three-column image grid.
------------------------------------------------------------------- */
-
-function GalleryCollage({ images, collegeName }) {
-  const gridRef = useRef(null);
-
-  const reduceMotion = usePrefersReducedMotion();
-
-  const { seen, active } = useCollageActive(gridRef);
-
-  const n = images.length;
-
-  const slots = n === 0 ? 0 : n === 1 ? 1 : TILE_COUNT;
-
-  const hold = reduceMotion ? 5000 : HOLD_MS;
-
-  const transition = reduceMotion ? 300 : TRANSITION_MS;
-
-  const initial = useMemo(
-    () => Array.from({ length: slots }, (_, slot) => (n > 0 ? slot % n : 0)),
-    [slots, n]
-  );
-
-  const [assign, setAssign] = useState(initial);
-
-  const assignRef = useRef(initial);
-
-  const counterRef = useRef(0);
-
-  const pointerRef = useRef(n > 0 ? slots % n : 0);
-
-  useEffect(() => {
-    assignRef.current = initial;
-    counterRef.current = 0;
-    pointerRef.current = n > 0 ? slots % n : 0;
-
-    setAssign(initial);
-  }, [initial, slots, n]);
-
-  // Preload gallery images.
-  useEffect(() => {
-    images.forEach((item) => {
-      if (!item.image) return;
-
-      const img = new Image();
-
-      img.src = item.image;
-    });
-  }, [images]);
-
-  // Rotate one tile at a time.
-  useEffect(() => {
-    if (!active || n < 2 || slots === 0) {
-      return;
-    }
-
-    const stepMs = Math.max(100, Math.round((hold + transition) / slots));
-
-    const id = setInterval(() => {
-      const tile = slots - 1 - (counterRef.current++ % slots);
-
-      const next = [...assignRef.current];
-
-      const counts = new Array(n).fill(0);
-
-      next.forEach((value, index) => {
-        if (index !== tile) {
-          counts[value] += 1;
-        }
-      });
-
-      let best = -1;
-
-      for (let k = 0; k < n; k++) {
-        const candidate = (pointerRef.current + k) % n;
-
-        if (candidate === next[tile]) {
-          continue;
-        }
-
-        if (best === -1 || counts[candidate] < counts[best]) {
-          best = candidate;
-        }
-      }
-
-      if (best !== -1) {
-        next[tile] = best;
-
-        pointerRef.current = (best + 1) % n;
-
-        assignRef.current = next;
-
-        setAssign(next);
-      }
-    }, stepMs);
-
-    return () => clearInterval(id);
-  }, [active, n, slots, hold, transition]);
-
-  if (!n) return null;
-
-  // One image only: show a single wide tile.
-  const rows = slots === 1 ? [[1]] : COLLAGE_ROWS;
-
-  let slotCounter = 0;
-
-  return (
-    <>
-      <style>{COLLAGE_CSS}</style>
-
-      <div
-        ref={gridRef}
-        className="bg-slate-100 rounded-2xl border border-slate-200 p-2 sm:p-3 flex flex-col gap-1.5 sm:gap-2"
-      >
-        {rows.map((row, rowIndex) => (
-          <div
-            key={rowIndex}
-            className={`flex gap-1.5 sm:gap-2 ${
-              slots === 1 ? SINGLE_HEIGHT : ROW_HEIGHT
-            }`}
-          >
-            {row.map((grow) => {
-              const slot = slotCounter++;
-              const item = images[assign[slot] % n];
-
-              if (!item) {
-                return null;
-              }
-
-              return (
-                <CollageTile
-                  key={slot}
-                  slot={slot}
-                  grow={grow}
-                  src={item.image}
-                  revealed={seen}
-                  reduceMotion={reduceMotion}
-                  transition={transition}
-                  alt={`${collegeName} - ${item.description || "Gallery image"}`}
-                  description={item.description}
-                  category={item.category}
-                />
-              );
-            })}
-          </div>
-        ))}
-      </div>
-    </>
-  );
 }
 
 /* ------------------------------------------------------------------
@@ -1637,10 +1008,6 @@ export default function CollegePage() {
 
   const [loading, setLoading] = useState(true);
 
-  const [activeCategory, setActiveCategory] = useState("All");
-
-  const [galleryCategories, setGalleryCategories] = useState([]);
-
   /* --------------------------------------------------------------
      LOAD COLLEGE API
   -------------------------------------------------------------- */
@@ -1693,14 +1060,11 @@ export default function CollegePage() {
 
         setCollege(mergedData);
 
-        setGalleryCategories(apiCategories);
       } catch (error) {
         console.error("College loading error:", error);
 
         if (!cancelled) {
           setCollege(demoData || null);
-
-          setGalleryCategories([]);
         }
       } finally {
         if (!cancelled) {
@@ -1764,52 +1128,6 @@ export default function CollegePage() {
   );
 
   /* --------------------------------------------------------------
-     CATEGORY FILTER OPTIONS
-  -------------------------------------------------------------- */
-
-  const categories = useMemo(() => {
-    const unique = new Map();
-
-    galleryCategories.forEach((category) => {
-      if (!category?.id || !isValidCategoryName(category.name)) {
-        return;
-      }
-
-      const key = String(category.id);
-
-      if (!unique.has(key)) {
-        unique.set(key, category);
-      }
-    });
-
-    return Array.from(unique.values());
-  }, [galleryCategories]);
-
-  /* --------------------------------------------------------------
-     FILTER GALLERY BY CATEGORY ID
-  -------------------------------------------------------------- */
-
-  const filteredImages = useMemo(() => {
-    const validImages = gallery.filter((item) => item.image);
-
-    if (activeCategory === "All") {
-      return validImages;
-    }
-
-    return validImages.filter(
-      (item) => String(item.categoryId) === String(activeCategory)
-    );
-  }, [gallery, activeCategory]);
-
-  /* --------------------------------------------------------------
-     RESET FILTER WHEN COLLEGE CHANGES
-  -------------------------------------------------------------- */
-
-  useEffect(() => {
-    setActiveCategory("All");
-  }, [slug]);
-
-  /* --------------------------------------------------------------
      LOADING
   -------------------------------------------------------------- */
 
@@ -1864,16 +1182,16 @@ export default function CollegePage() {
     { id: "gallery", label: "Gallery" },
   ].filter(Boolean);
 
-  const ctaHref = "#footer";
-  const heroTitle = college.heroTitle || `Shape Your Future With ${college.name}`;
-  const heroTitleParts = heroTitle.split(/(chapter|future)/i);
+  const heroTitle = "This is mycollege";
+  const heroDescription =
+    college.heroDescription ||
+    "Dance, music, sports and friendships. See real campus life before you choose.";
 
   /* ----------------------------------------------------------------
      PAGE
   ---------------------------------------------------------------- */
 
   const year = new Date().getFullYear();
-  const heroMeta = [year, college.name, college.location].filter(Boolean).join(" | ");
   const footerImage = gallery[1]?.image || gallery[0]?.image || college.hero_background_image || "";
 
   return (
@@ -1884,15 +1202,13 @@ export default function CollegePage() {
           NAVBAR
       ========================================================== */}
 
-      <Navbar college={college} links={navLinks} ctaHref={ctaHref} />
-
       {/* ==========================================================
           HERO
       ========================================================== */}
 
       <section
         id="home"
-        className="relative isolate flex min-h-[72svh] items-start overflow-hidden bg-slate-100 text-slate-900 sm:min-h-[78svh]"
+        className="relative isolate flex min-h-[78svh] overflow-hidden bg-slate-950 text-white sm:min-h-[84svh]"
       >
         {college.hero_background_image ? (
           <img
@@ -1901,73 +1217,60 @@ export default function CollegePage() {
             className="absolute inset-0 -z-20 h-full w-full object-cover"
           />
         ) : (
-          <div className="absolute inset-0 -z-20 bg-gradient-to-br from-slate-100 via-teal-50 to-white" />
+          <div className="absolute inset-0 -z-20 bg-gradient-to-br from-slate-900 via-slate-950 to-black" />
         )}
 
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(248,250,252,0.52)_0%,rgba(248,250,252,0.34)_40%,rgba(248,250,252,0.86)_82%,#f8fafc_100%)]" />
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(2,6,23,0.86)_0%,rgba(2,6,23,0.58)_58%,rgba(2,6,23,0.36)_100%)]" />
 
-        <div className="relative mx-auto w-full max-w-7xl px-5 pt-36 pb-12 sm:px-8 sm:pt-40 sm:pb-14">
-          <p className="inline-flex items-center gap-3 text-[10px] sm:text-xs font-bold uppercase tracking-[0.3em] text-slate-700">
-            <span className="h-px w-10 bg-[#f97316]" />
-            {college.full_name || college.name}
-          </p>
-
-          <h1 className="mt-6 max-w-5xl font-display uppercase leading-[0.95] text-slate-900 text-[2.5rem] sm:text-6xl lg:text-8xl">
-            {heroTitleParts.map((part, index) =>
-              /^(chapter|future)$/i.test(part) ? (
-                <span
-                  key={index}
-                  className="relative isolate inline-block px-[0.12em] text-white"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 inset-y-[0.14em] -z-10 -skew-x-12 bg-[#f97316]"
-                  />
-                  {part}
-                </span>
-              ) : (
-                part
-              )
+        <div className="absolute inset-0 flex items-center justify-center px-5 text-center sm:px-8">
+          <div className="w-full max-w-5xl">
+            {college.logo && (
+              <img
+                src={college.logo}
+                alt={`${college.name} logo`}
+                className="mx-auto mb-5 h-16 w-auto object-contain drop-shadow-lg sm:h-20 lg:h-24"
+              />
             )}
-          </h1>
 
-          <p className="mt-6 text-sm sm:text-base font-bold tracking-wide text-slate-700">
-            {heroMeta}
+            <h1 className="font-display text-[3.25rem] font-black uppercase leading-[0.88] tracking-tight text-white sm:text-7xl lg:text-8xl xl:text-9xl">
+              {heroTitle}
+              <span className="text-[#f6b943]">.</span>
+            </h1>
+
+            <p className="mx-auto mt-7 max-w-md text-sm font-medium leading-7 text-white/85 sm:text-base">
+              {heroDescription}
+            </p>
+          </div>
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-7xl flex-wrap items-end justify-between gap-5 px-5 pb-8 sm:px-8 sm:pb-10">
+          <p className="text-base font-black uppercase leading-tight text-white/75 drop-shadow-md sm:text-xl">
+            This is <span className="text-[#f6b943]/80">your college</span>.
           </p>
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a
-              href="#about"
-              className="group inline-flex items-center gap-2 rounded-full bg-[#0f766e] pl-6 pr-3 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#115e59] transition"
-            >
-              Explore
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
-                <ArrowRight
-                  size={15}
-                  className="transition-transform duration-300 group-hover:translate-x-0.5"
-                />
-              </span>
-            </a>
-
-            <a
-              href={ctaHref}
-              className="inline-flex items-center rounded-full border border-slate-300 bg-white/70 px-6 py-3 text-xs font-bold uppercase tracking-wider text-slate-800 hover:border-[#0f766e] hover:bg-[#0f766e] hover:text-white transition"
-            >
-              Contact us
-            </a>
-          </div>
-
-          <div
-            id="about"
-            className="scroll-mt-28 mt-8 max-w-4xl sm:mt-10"
+          <a
+            href="#gallery"
+            className="group inline-flex items-center gap-2 rounded-full bg-[#f6b943] px-6 py-3 text-sm font-bold text-slate-950 transition hover:bg-[#f3aa21]"
           >
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0f766e] sm:text-xs">
-              About the college
-            </p>
-            <p className="mt-2 max-w-3xl whitespace-pre-line text-left text-sm font-medium leading-7 text-slate-800 sm:text-base sm:leading-8">
-              {college.about || "College information will be updated soon."}
-            </p>
-          </div>
+            Explore campus life
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/10">
+              <ArrowRight
+                size={15}
+                className="transition-transform duration-300 group-hover:translate-x-0.5"
+              />
+            </span>
+          </a>
+        </div>
+      </section>
+
+      <section id="about" className="scroll-mt-28 bg-white px-5 py-10 sm:px-8 sm:py-14">
+        <div className="mx-auto max-w-7xl">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0f766e] sm:text-xs">
+            About the college
+          </p>
+          <p className="mt-2 max-w-3xl whitespace-pre-line text-left text-sm font-medium leading-7 text-slate-700 sm:text-base sm:leading-8">
+            {college.about || "College information will be updated soon."}
+          </p>
         </div>
       </section>
 
@@ -1980,75 +1283,11 @@ export default function CollegePage() {
         className="scroll-mt-20 bg-white py-10 sm:py-14 lg:py-16"
       >
         <div className="max-w-7xl mx-auto px-5 lg:px-8">
-          <div className="mb-6 text-center sm:mb-8">
-            <p className="text-[11px] font-bold uppercase tracking-[0.5em] text-[#f97316]">
-              Gallery
-            </p>
-
-            <h2 className="mt-2 font-display uppercase text-3xl leading-[1.02] text-slate-900 sm:text-4xl lg:text-5xl">
-              See campus life in motion
-            </h2>
-
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-              Browse a living collage of student life, arts, sports, celebrations,
-              clubs and campus experiences.
-            </p>
-
-            <div className="mt-6 flex flex-wrap justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveCategory("All")}
-                className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-bold transition ${
-                  activeCategory === "All"
-                    ? "bg-[#0f766e] text-white shadow-md"
-                    : "border border-slate-200 bg-white text-slate-600 hover:border-[#0f766e] hover:text-[#0f766e]"
-                }`}
-              >
-                All
-              </button>
-
-              {categories.map((category) => (
-                <button
-                  type="button"
-                  key={category.id}
-                  onClick={() => setActiveCategory(String(category.id))}
-                  className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-bold transition ${
-                    activeCategory === String(category.id)
-                      ? "bg-[#0f766e] text-white shadow-md"
-                      : "border border-slate-200 bg-white text-slate-600 hover:border-[#0f766e] hover:text-[#0f766e]"
-                  }`}
-                >
-                  {category.name}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {filteredImages.length > 0 ? (
-            <GalleryCollage
-              key={activeCategory}
-              images={filteredImages}
-              collegeName={college.name}
-            />
-          ) : (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 py-12 text-center">
-              <ImageIcon size={42} className="mx-auto text-slate-300" />
-              <h3 className="mt-4 font-display uppercase text-2xl text-slate-900">
-                {gallery.length === 0
-                  ? "Gallery Coming Soon"
-                  : activeCategory === "All"
-                    ? "No gallery images available"
-                    : `No ${
-                        categories.find(
-                          (category) => String(category.id) === activeCategory
-                        )?.name || ""
-                      } images yet`}
-              </h3>
-              <p className="mt-2 text-sm text-slate-600">
-                Images uploaded by the college manager will appear here.
-              </p>
-            </div>
-          )}
+          <EventCollage
+            images={gallery
+              .map((item) => item?.image)
+              .filter(Boolean)}
+          />
         </div>
       </section>
 
