@@ -33,32 +33,20 @@ const API_BASE = "http://127.0.0.1:8000/api";
 const HOLD_MS = 4000;
 const TRANSITION_MS = 800;
 
-const EVENT_MARQUEE_SPEED = 34;
 const VIDEO_AUTOPLAY = true;
 
-// Collage layout: a 3-column grid with big, tall and small tiles.
-// Tiles are placed in order, left to right, top to bottom:
-//   row 1-2: small | big (2 cols x 2 rows)
-//   row 2-3: tall  | small, tall
-//   row 4-5: big (2 cols x 2 rows) | tall, small
-//   row 6:   small | small | small
-const TILE_SPANS = [
-  "col-span-1 row-span-1",
-  "col-span-2 row-span-2",
-  "col-span-1 row-span-2",
-  "col-span-1 row-span-1",
-  "col-span-1 row-span-2",
-  "col-span-2 row-span-2",
-  "col-span-1 row-span-1",
-  "col-span-1 row-span-1",
-  "col-span-1 row-span-1",
-  "col-span-1 row-span-1",
+// A rotating three-column gallery grid.
+const COLLAGE_ROWS = [
+  [1, 1, 1],
+  [1, 1, 1],
+  [1, 1, 1],
 ];
 
-const TILE_COUNT = TILE_SPANS.length;
+const TILE_COUNT = COLLAGE_ROWS.flat().length;
 
-const tileClass = (slot, slots) =>
-  slots === 1 ? "col-span-3 row-span-2" : TILE_SPANS[slot];
+// Row height at each screen size
+const ROW_HEIGHT = "h-[min(19vw,230px)]";
+const SINGLE_HEIGHT = "h-[260px] sm:h-[420px]";
 
 const COLLAGE_CSS = `
   .cg-in,
@@ -110,6 +98,23 @@ const COLLAGE_CSS = `
       opacity: 1;
       transform: translateY(0) scale(1);
     }
+  }
+`;
+
+/* ------------------------------------------------------------------
+   FONTS (display + brush accent). Falls back to Impact / cursive offline.
+------------------------------------------------------------------ */
+
+const FONT_CSS = `
+  @import url("https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&display=swap");
+
+  .font-display {
+    font-family: "Anton", Impact, "Arial Narrow", sans-serif;
+    letter-spacing: 0.01em;
+  }
+
+  .font-brush {
+    font-family: "Permanent Marker", "Segoe Print", cursive;
   }
 `;
 
@@ -493,7 +498,7 @@ function SocialLink({ href, label, children }) {
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
-      className="w-11 h-11 flex items-center justify-center rounded-full bg-blue-50 text-[#2D59B2] hover:bg-[#2D59B2] hover:text-white hover:-translate-y-0.5 transition-all duration-300"
+      className="w-11 h-11 flex items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-[#0f766e] hover:text-white hover:-translate-y-0.5 transition-all duration-300"
     >
       {children}
     </a>
@@ -586,10 +591,10 @@ function Navbar({ college, links, ctaHref }) {
   return (
     <header className="fixed inset-x-0 top-5 z-50 px-4">
       <div
-        className={`max-w-7xl mx-auto border shadow-[0_12px_36px_rgba(8,20,45,0.14)] backdrop-blur-xl transition-all duration-300 ${
+        className={`max-w-7xl mx-auto border backdrop-blur-xl shadow-[0_12px_36px_rgba(15,23,42,0.12)] transition-all duration-300 ${
           scrolled || open
-            ? "bg-white/90 border-white/70"
-            : "bg-white/75 border-white/55"
+            ? "bg-white/95 border-slate-200"
+            : "bg-white/85 border-white/80"
         } ${open ? "rounded-[2rem]" : "rounded-full"}`}
       >
         <div
@@ -597,101 +602,42 @@ function Navbar({ college, links, ctaHref }) {
             scrolled ? "h-16" : "h-[76px]"
           }`}
         >
-        {/* LOGO */}
+          {/* LOGO */}
 
-        <a
-          href="#home"
-          aria-label={`${college.name} home`}
-          onClick={() => setOpen(false)}
-          className="flex items-center gap-3 min-w-0"
-        >
-          {college.logo ? (
-            <img
-              src={college.logo}
-              alt={college.name}
-              className={`w-auto max-w-[160px] sm:max-w-[180px] object-contain shrink-0 transition-all duration-300 ${
-                scrolled ? "h-9 sm:h-10" : "h-10 sm:h-12"
-              }`}
-            />
-          ) : (
-            <>
-              <span className="w-11 h-11 rounded-xl bg-[#2D59B2] text-white flex items-center justify-center shrink-0">
-                <GraduationCap size={24} />
-              </span>
-
-              <span className="font-bold text-lg text-slate-900 truncate">
-                {college.name}
-              </span>
-            </>
-          )}
-        </a>
-
-        {/* DESKTOP LINKS */}
-
-        <nav
-          aria-label="Primary"
-          className="hidden lg:flex items-center gap-7"
-        >
-          {links.map((link) => {
-            const isActive = activeId === link.id;
-
-            return (
-              <a
-                key={link.id}
-                href={`#${link.id}`}
-                aria-current={isActive ? "true" : undefined}
-                className={`py-2 text-[10px] uppercase tracking-[0.16em] font-bold transition-all duration-200 ${
-                  isActive
-                    ? "text-[#2D59B2]"
-                    : "text-slate-700 hover:text-[#2D59B2]"
-                }`}
-              >
-                {link.label}
-              </a>
-            );
-          })}
-        </nav>
-
-        {/* ACTIONS */}
-
-        <div className="flex items-center gap-3">
           <a
-            href={ctaHref}
-            className="group hidden sm:inline-flex items-center gap-2 bg-[#2D59B2] text-white pl-5 pr-3 py-2.5 rounded-full text-[10px] uppercase tracking-wider font-bold shadow-md shadow-blue-900/15 hover:bg-[#234990] hover:shadow-lg hover:shadow-blue-900/20 transition-all duration-300"
+            href="#home"
+            aria-label={`${college.name} home`}
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3 min-w-0"
           >
-            Contact Us
-            <span className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center">
-              <ArrowRight
-                size={15}
-                className="transition-transform duration-300 group-hover:translate-x-0.5"
-              />
-            </span>
+            {college.logo ? (
+              <span className="flex items-center rounded-xl bg-white px-2.5 py-1 shrink-0">
+                <img
+                  src={college.logo}
+                  alt={college.name}
+                  className={`w-auto max-w-[140px] sm:max-w-[160px] object-contain transition-all duration-300 ${
+                    scrolled ? "h-7 sm:h-8" : "h-8 sm:h-10"
+                  }`}
+                />
+              </span>
+            ) : (
+              <>
+                <span className="w-11 h-11 rounded-xl bg-[#0f766e] text-white flex items-center justify-center shrink-0">
+                  <GraduationCap size={24} />
+                </span>
+
+                <span className="font-display uppercase text-lg text-slate-900 truncate">
+                  {college.name}
+                </span>
+              </>
+            )}
           </a>
 
-          <button
-            type="button"
-            onClick={() => setOpen((value) => !value)}
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-            aria-label={open ? "Close menu" : "Open menu"}
-            className="lg:hidden w-11 h-11 flex items-center justify-center rounded-full border border-slate-200 bg-white/70 text-slate-700 hover:border-[#2D59B2] hover:text-[#2D59B2] transition"
-          >
-            {open ? <X size={22} /> : <Menu size={22} />}
-          </button>
-        </div>
-      </div>
+          {/* DESKTOP LINKS */}
 
-      {/* MOBILE MENU */}
-      <div
-        id="mobile-menu"
-        className={`lg:hidden grid transition-[grid-template-rows] duration-300 ease-out ${
-          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-        }`}
-      >
-        <div className="overflow-hidden">
           <nav
-            aria-label="Mobile"
-            className="px-5 pb-6 pt-2 flex flex-col gap-1"
+            aria-label="Primary"
+            className="hidden lg:flex items-center gap-7"
           >
             {links.map((link) => {
               const isActive = activeId === link.id;
@@ -700,37 +646,98 @@ function Navbar({ college, links, ctaHref }) {
                 <a
                   key={link.id}
                   href={`#${link.id}`}
-                  tabIndex={open ? 0 : -1}
-                  onClick={() => setOpen(false)}
                   aria-current={isActive ? "true" : undefined}
-                  className={`flex items-center justify-between px-4 py-3.5 rounded-xl text-base font-semibold transition ${
+                  className={`relative py-2 text-[10px] uppercase tracking-[0.18em] font-bold transition-all duration-200 ${
                     isActive
-                      ? "bg-blue-50 text-[#2D59B2]"
-                      : "text-slate-700 hover:bg-slate-50"
+                      ? "text-slate-900 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:bg-[#0f766e]"
+                      : "text-slate-600 hover:text-[#0f766e]"
                   }`}
                 >
                   {link.label}
-
-                  <ArrowRight
-                    size={17}
-                    className={isActive ? "opacity-100" : "opacity-30"}
-                  />
                 </a>
               );
             })}
+          </nav>
 
+          {/* ACTIONS */}
+
+          <div className="flex items-center gap-3">
             <a
               href={ctaHref}
-              tabIndex={open ? 0 : -1}
-              onClick={() => setOpen(false)}
-              className="mt-3 inline-flex items-center justify-center gap-2 bg-[#2D59B2] text-white px-5 py-3.5 rounded-xl text-base font-semibold hover:bg-[#234990] transition"
+              className="group hidden sm:inline-flex items-center gap-2 bg-[#0f766e] text-white pl-5 pr-3 py-2.5 rounded-full text-[10px] uppercase tracking-wider font-bold hover:bg-[#115e59] transition-all duration-300"
             >
               Contact Us
-              <ArrowRight size={18} />
+              <span className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center">
+                <ArrowRight
+                  size={15}
+                  className="transition-transform duration-300 group-hover:translate-x-0.5"
+                />
+              </span>
             </a>
-          </nav>
+
+            <button
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+              aria-label={open ? "Close menu" : "Open menu"}
+              className="lg:hidden w-11 h-11 flex items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:border-[#0f766e] hover:text-[#0f766e] transition"
+            >
+              {open ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          </div>
         </div>
-      </div>
+
+        {/* MOBILE MENU */}
+        <div
+          id="mobile-menu"
+          className={`lg:hidden grid transition-[grid-template-rows] duration-300 ease-out ${
+            open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+          }`}
+        >
+          <div className="overflow-hidden">
+            <nav
+              aria-label="Mobile"
+              className="px-5 pb-6 pt-2 flex flex-col gap-1"
+            >
+              {links.map((link) => {
+                const isActive = activeId === link.id;
+
+                return (
+                  <a
+                    key={link.id}
+                    href={`#${link.id}`}
+                    tabIndex={open ? 0 : -1}
+                    onClick={() => setOpen(false)}
+                    aria-current={isActive ? "true" : undefined}
+                    className={`flex items-center justify-between px-4 py-3.5 rounded-xl text-base font-semibold transition ${
+                      isActive
+                        ? "bg-teal-50 text-slate-900"
+                        : "text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    {link.label}
+
+                    <ArrowRight
+                      size={17}
+                      className={isActive ? "text-[#0f766e]" : "opacity-30"}
+                    />
+                  </a>
+                );
+              })}
+
+              <a
+                href={ctaHref}
+                tabIndex={open ? 0 : -1}
+                onClick={() => setOpen(false)}
+                className="mt-3 inline-flex items-center justify-center gap-2 bg-[#0f766e] text-white px-5 py-3.5 rounded-xl text-base font-semibold hover:bg-[#115e59] transition"
+              >
+                Contact Us
+                <ArrowRight size={18} />
+              </a>
+            </nav>
+          </div>
+        </div>
       </div>
     </header>
   );
@@ -825,7 +832,7 @@ function useCollageActive(ref) {
 function CollageTile({
   src,
   slot,
-  spanClass,
+  grow,
   revealed,
   reduceMotion,
   transition,
@@ -839,24 +846,48 @@ function CollageTile({
     tick: 0,
   });
 
+  // Load and decode the next image first, then start the slide.
+  // This removes the blank flash when the picture changes.
   useEffect(() => {
-    setLayers((current) =>
-      current.cur === src
-        ? current
-        : {
-            cur: src,
-            prev: current.cur,
-            tick: current.tick + 1,
-          }
-    );
+    let cancelled = false;
+
+    const show = () => {
+      if (cancelled) return;
+
+      setLayers((current) =>
+        current.cur === src
+          ? current
+          : {
+              cur: src,
+              prev: current.cur,
+              tick: current.tick + 1,
+            }
+      );
+    };
+
+    const img = new Image();
+
+    img.src = src;
+
+    if (img.decode) {
+      img.decode().then(show).catch(show);
+    } else {
+      img.onload = show;
+      img.onerror = show;
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, [src]);
 
   return (
     <div
-      className={`group relative min-w-0 overflow-hidden bg-slate-200 ${spanClass} ${
+      className={`group relative h-full min-w-0 overflow-hidden border-2 border-slate-100 bg-slate-200 ${
         revealed && !reduceMotion ? "cg-pop" : ""
       }`}
       style={{
+        flex: `${grow} 1 0%`,
         "--cg-t": `${transition}ms`,
         animationDelay: `${slot * 40}ms`,
         opacity: revealed || reduceMotion ? undefined : 0,
@@ -869,7 +900,6 @@ function CollageTile({
             src={layers.prev}
             alt=""
             aria-hidden="true"
-            decoding="async"
             className={`absolute inset-0 w-full h-full object-cover ${
               reduceMotion ? "" : "cg-out"
             }`}
@@ -880,8 +910,6 @@ function CollageTile({
           key={`cur-${layers.tick}`}
           src={layers.cur}
           alt={alt}
-          decoding="async"
-          loading="lazy"
           className={`absolute inset-0 w-full h-full object-cover ${
             layers.tick > 0 ? (reduceMotion ? "cg-fade" : "cg-in") : ""
           }`}
@@ -911,7 +939,7 @@ function CollageTile({
 
 /* ------------------------------------------------------------------
    COLLAGE
-   Black background, staggered centered rows (2 / 3 / 3 / 3 / 2).
+   Light background, rotating three-column image grid.
 ------------------------------------------------------------------ */
 
 function GalleryCollage({ images, collegeName }) {
@@ -1012,36 +1040,51 @@ function GalleryCollage({ images, collegeName }) {
 
   if (!n) return null;
 
+  // One image only: show a single wide tile.
+  const rows = slots === 1 ? [[1]] : COLLAGE_ROWS;
+
+  let slotCounter = 0;
+
   return (
     <>
       <style>{COLLAGE_CSS}</style>
 
       <div
         ref={gridRef}
-        className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4 auto-rows-[min(20.5vw,260px)]"
+        className="bg-slate-100 rounded-2xl border border-slate-200 p-2 sm:p-3 flex flex-col gap-1.5 sm:gap-2"
       >
-        {Array.from({ length: slots }, (_, slot) => {
-          const item = images[assign[slot] % n];
+        {rows.map((row, rowIndex) => (
+          <div
+            key={rowIndex}
+            className={`flex gap-1.5 sm:gap-2 ${
+              slots === 1 ? SINGLE_HEIGHT : ROW_HEIGHT
+            }`}
+          >
+            {row.map((grow) => {
+              const slot = slotCounter++;
+              const item = images[assign[slot] % n];
 
-          if (!item) {
-            return null;
-          }
+              if (!item) {
+                return null;
+              }
 
-          return (
-            <CollageTile
-              key={slot}
-              slot={slot}
-              spanClass={tileClass(slot, slots)}
-              src={item.image}
-              revealed={seen}
-              reduceMotion={reduceMotion}
-              transition={transition}
-              alt={`${collegeName} - ${item.description || "Gallery image"}`}
-              description={item.description}
-              category={item.category}
-            />
-          );
-        })}
+              return (
+                <CollageTile
+                  key={slot}
+                  slot={slot}
+                  grow={grow}
+                  src={item.image}
+                  revealed={seen}
+                  reduceMotion={reduceMotion}
+                  transition={transition}
+                  alt={`${collegeName} - ${item.description || "Gallery image"}`}
+                  description={item.description}
+                  category={item.category}
+                />
+              );
+            })}
+          </div>
+        ))}
       </div>
     </>
   );
@@ -1078,28 +1121,22 @@ function VideoShowcase({ videos, collegeName }) {
   if (!videos.length) return null;
 
   return (
-    <section id="videos" className="scroll-mt-24 py-14 sm:py-18 lg:py-24 bg-[#f5f8fc]">
+    <section id="videos" className="scroll-mt-24 py-16 sm:py-20 lg:py-28 bg-white">
       <div className="max-w-7xl mx-auto px-5 lg:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-7 mb-8 sm:mb-10">
-          <div className="max-w-2xl">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-[#2D59B2]">
-              Watch campus moments
-            </p>
-            <h2 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900">
-              Experience it. Don&apos;t just read about it.
-            </h2>
-            <p className="mt-4 text-slate-500 leading-7 max-w-xl">
-              A visual stream of celebrations, student activities, performances,
-              sports and memorable moments from {collegeName}.
-            </p>
-          </div>
+          <SectionHeading
+            eyebrow="Watch campus moments"
+            title="Experience it. Don't just read about it."
+            description={`A visual stream of celebrations, student activities, performances, sports and memorable moments from ${collegeName}.`}
+            flush
+          />
 
           <div className="flex items-center gap-2 self-start lg:self-auto">
             <button
               type="button"
               onClick={() => goTo(activeIndex - 1)}
               aria-label="Previous video"
-              className="w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-700 flex items-center justify-center hover:bg-[#2D59B2] hover:text-white hover:border-[#2D59B2] transition"
+              className="w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-600 flex items-center justify-center hover:bg-[#0f766e] hover:border-[#0f766e] hover:text-white transition"
             >
               <ChevronLeft size={19} />
             </button>
@@ -1107,16 +1144,16 @@ function VideoShowcase({ videos, collegeName }) {
               type="button"
               onClick={() => goTo(activeIndex + 1)}
               aria-label="Next video"
-              className="w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-700 flex items-center justify-center hover:bg-[#2D59B2] hover:text-white hover:border-[#2D59B2] transition"
+              className="w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-600 flex items-center justify-center hover:bg-[#0f766e] hover:border-[#0f766e] hover:text-white transition"
             >
               <ChevronRight size={19} />
             </button>
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-[2rem] bg-slate-950 shadow-[0_30px_80px_rgba(15,35,65,0.18)]">
+        <div className="relative overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_20px_50px_rgba(15,23,42,0.12)]">
           <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.65fr)] min-h-[430px]">
-            <div className="relative min-h-[320px] lg:min-h-[560px] bg-black">
+            <div className="relative min-h-[320px] lg:min-h-[560px] bg-slate-100">
               {activeVideo.videoUrl ? (
                 <video
                   ref={videoRef}
@@ -1131,7 +1168,7 @@ function VideoShowcase({ videos, collegeName }) {
                   onPlay={() => setPlaying(true)}
                   onPause={() => setPlaying(false)}
                   onEnded={() => goTo(activeIndex + 1)}
-                  className="absolute inset-0 w-full h-full object-contain bg-black"
+                  className="absolute inset-0 w-full h-full object-contain bg-slate-100"
                 />
               ) : activeVideo.poster ? (
                 <img
@@ -1140,30 +1177,30 @@ function VideoShowcase({ videos, collegeName }) {
                   className="absolute inset-0 w-full h-full object-cover"
                 />
               ) : (
-                <div className="absolute inset-0 flex items-center justify-center text-white/60">
+                <div className="absolute inset-0 flex items-center justify-center text-slate-500">
                   Video unavailable
                 </div>
               )}
 
-              <div className="pointer-events-none absolute left-5 top-5 flex items-center gap-2 rounded-full bg-black/45 backdrop-blur-md px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white">
-                <span className="w-2 h-2 rounded-full bg-[#ec0878] animate-pulse" />
+              <div className="pointer-events-none absolute left-5 top-5 flex items-center gap-2 rounded-full bg-white/90 backdrop-blur-md px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-700">
+                <span className="w-2 h-2 rounded-full bg-[#0f766e] animate-pulse" />
                 Campus Video {activeIndex + 1}/{videos.length}
               </div>
             </div>
 
-            <div className="flex flex-col justify-between p-6 sm:p-8 lg:p-9 text-white bg-[linear-gradient(145deg,#173f7b_0%,#122c55_58%,#0d203d_100%)]">
+            <div className="flex flex-col justify-between p-6 sm:p-8 lg:p-9 text-slate-900 bg-[linear-gradient(160deg,#ffffff_0%,#fff7fb_70%,#f8fafc_100%)]">
               <div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white/75">
+                <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-600">
                   <Play size={12} fill="currentColor" />
                   Now showing
                 </div>
 
-                <h3 className="mt-6 text-2xl sm:text-3xl font-bold leading-tight">
+                <h3 className="mt-6 font-display uppercase text-3xl sm:text-4xl leading-tight">
                   {activeVideo.title}
                 </h3>
 
                 {activeVideo.description && (
-                  <p className="mt-4 text-sm leading-7 text-white/70">
+                  <p className="mt-4 text-sm leading-7 text-slate-600">
                     {activeVideo.description}
                   </p>
                 )}
@@ -1179,14 +1216,14 @@ function VideoShowcase({ videos, collegeName }) {
                       onClick={() => goTo(index)}
                       className={`h-1.5 rounded-full transition-all ${
                         index === activeIndex
-                          ? "w-10 bg-white"
-                          : "w-5 bg-white/25 hover:bg-white/50"
+                          ? "w-10 bg-[#0f766e]"
+                          : "w-5 bg-slate-300 hover:bg-slate-400"
                       }`}
                     />
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-white/55">
+                <div className="flex items-center justify-between text-xs text-slate-500">
                   <span>{playing ? "Playing automatically" : "Paused"}</span>
                   <span>Next video follows automatically</span>
                 </div>
@@ -1202,7 +1239,7 @@ function VideoShowcase({ videos, collegeName }) {
               key={video.id || index}
               onClick={() => goTo(index)}
               className={`group relative aspect-video overflow-hidden rounded-xl border-2 transition ${
-                index === activeIndex ? "border-[#2D59B2]" : "border-transparent"
+                index === activeIndex ? "border-[#0f766e]" : "border-transparent"
               }`}
             >
               {video.poster ? (
@@ -1214,8 +1251,8 @@ function VideoShowcase({ videos, collegeName }) {
               ) : (
                 <div className="w-full h-full bg-slate-200" />
               )}
-              <span className="absolute inset-0 bg-black/25 group-hover:bg-black/10 transition" />
-              <span className="absolute left-2 bottom-2 w-7 h-7 rounded-full bg-white/90 text-[#2D59B2] flex items-center justify-center">
+              <span className="absolute inset-0 bg-black/35 group-hover:bg-black/10 transition" />
+              <span className="absolute left-2 bottom-2 w-7 h-7 rounded-full bg-white/90 text-[#0f766e] flex items-center justify-center">
                 <Play size={11} fill="currentColor" />
               </span>
             </button>
@@ -1227,163 +1264,337 @@ function VideoShowcase({ videos, collegeName }) {
 }
 
 /* ------------------------------------------------------------------
-   EVENT MARQUEE
+   EVENTS SHOWCASE
+   - Big featured event (image + details) that changes automatically
+   - Upcoming / Past tabs
+   - Poster strip: click any poster to feature that event
 ------------------------------------------------------------------ */
 
-function EventMarquee({ title, eyebrow, events, direction = "left", accent = "blue" }) {
-  if (!events.length) return null;
+const EVENT_ROTATE_MS = 6000;
 
-  const repeated = [...events, ...events, ...events];
-  const accentClass = accent === "pink" ? "text-[#ec0878]" : "text-[#2D59B2]";
+function DateBadge({ value, small = false }) {
+  const d = value ? new Date(value) : null;
+
+  if (!d || Number.isNaN(d.getTime())) return null;
 
   return (
-    <section className="py-10 sm:py-12 bg-white overflow-hidden">
-      <div className="max-w-7xl mx-auto px-5 lg:px-8 mb-6 flex items-end justify-between gap-5">
-        <div>
-          <p className={`text-[10px] font-extrabold uppercase tracking-[0.24em] ${accentClass}`}>
-            {eyebrow}
-          </p>
-          <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900">{title}</h2>
-        </div>
-        <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-400">
-          <span className="w-8 h-px bg-slate-200" />
-          Swipe to explore
-        </div>
-      </div>
+    <div
+      className={`text-center bg-white text-slate-900 shadow-lg ${
+        small ? "w-11 rounded-xl py-1.5" : "w-[72px] rounded-2xl py-2.5"
+      }`}
+    >
+      <p
+        className={`${
+          small ? "text-lg" : "text-3xl"
+        } font-extrabold leading-none`}
+      >
+        {String(d.getDate()).padStart(2, "0")}
+      </p>
 
-      <div className="relative">
-        <div className="absolute inset-y-0 left-0 w-24 z-10 bg-gradient-to-r from-white to-transparent pointer-events-none" />
-        <div className="absolute inset-y-0 right-0 w-24 z-10 bg-gradient-to-l from-white to-transparent pointer-events-none" />
-
-        <div
-          className={`flex w-max gap-4 ${direction === "right" ? "event-marquee-right" : "event-marquee-left"}`}
-          style={{ "--event-speed": `${Math.max(22, EVENT_MARQUEE_SPEED)}s` }}
-        >
-          {repeated.map((event, index) => (
-            <a
-              key={`${event.id}-${index}`}
-              href={event.href || undefined}
-              onClick={(e) => !event.href && e.preventDefault()}
-              className="group relative w-[250px] sm:w-[300px] lg:w-[340px] aspect-[16/10] overflow-hidden rounded-2xl bg-slate-100 border border-slate-200 shrink-0"
-            >
-              {event.image ? (
-                <img
-                  src={event.image}
-                  alt={event.title}
-                  loading="lazy"
-                  className="absolute inset-0 w-full h-full object-cover transition duration-700 group-hover:scale-105"
-                />
-              ) : (
-                <div className="absolute inset-0 bg-gradient-to-br from-slate-200 to-slate-100" />
-              )}
-
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
-
-              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 text-white">
-                <div className="flex items-center gap-3 text-[9px] font-bold uppercase tracking-[0.14em] text-white/75">
-                  {event.date && <span>{formatEventDate(event.date)}</span>}
-                  {event.time && <span>{event.time}</span>}
-                </div>
-                <h3 className="mt-1 text-base sm:text-lg font-bold line-clamp-2">{event.title}</h3>
-              </div>
-            </a>
-          ))}
-        </div>
-      </div>
-
-      <style>{`
-        .event-marquee-left,
-        .event-marquee-right {
-          animation-duration: var(--event-speed);
-          animation-timing-function: linear;
-          animation-iteration-count: infinite;
-          animation-play-state: running;
-        }
-        .event-marquee-left { animation-name: event-left; }
-        .event-marquee-right { animation-name: event-right; }
-        .event-marquee-left:hover,
-        .event-marquee-right:hover { animation-play-state: paused; }
-        @keyframes event-left {
-          from { transform: translateX(0); }
-          to { transform: translateX(-33.3333%); }
-        }
-        @keyframes event-right {
-          from { transform: translateX(-33.3333%); }
-          to { transform: translateX(0); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .event-marquee-left,
-          .event-marquee-right { animation: none; }
-        }
-      `}</style>
-    </section>
+      <p
+        className={`${
+          small ? "text-[8px]" : "text-[11px]"
+        } mt-1 font-bold uppercase tracking-[0.14em] text-[#f97316]`}
+      >
+        {d.toLocaleString("en", { month: "short" })}
+      </p>
+    </div>
   );
 }
 
-/* ------------------------------------------------------------------
-   EVENT COLLAGE
------------------------------------------------------------------- */
+function EventsShowcase({ upcoming, past, collegeName }) {
+  const reduceMotion = usePrefersReducedMotion();
 
-function EventCollage({ events }) {
-  const cards = events.slice(0, 14);
-  if (!cards.length) return null;
+  const [tab, setTab] = useState(upcoming.length > 0 ? "upcoming" : "past");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  const stripRef = useRef(null);
+
+  const currentTab =
+    tab === "upcoming" && upcoming.length === 0
+      ? "past"
+      : tab === "past" && past.length === 0
+        ? "upcoming"
+        : tab;
+
+  const list = currentTab === "upcoming" ? upcoming : past;
+  const safeIndex = list.length ? activeIndex % list.length : 0;
+  const featured = list[safeIndex];
+  const showTabs = upcoming.length > 0 && past.length > 0;
+  const isPast = currentTab === "past";
+
+  const changeTab = (next) => {
+    setTab(next);
+    setActiveIndex(0);
+  };
+
+  const go = (index) => {
+    if (!list.length) return;
+    setActiveIndex((index + list.length) % list.length);
+  };
+
+  // Change the featured event automatically.
+  useEffect(() => {
+    if (paused || reduceMotion || list.length < 2) return;
+
+    const id = setInterval(() => {
+      setActiveIndex((index) => (index + 1) % list.length);
+    }, EVENT_ROTATE_MS);
+
+    return () => clearInterval(id);
+  }, [paused, reduceMotion, list.length, currentTab]);
+
+  // Keep the active poster centered in the strip.
+  useEffect(() => {
+    const strip = stripRef.current;
+    const card = strip?.children[safeIndex];
+
+    if (!strip || !card) return;
+
+    strip.scrollTo({
+      left: card.offsetLeft - strip.clientWidth / 2 + card.clientWidth / 2,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  }, [safeIndex, currentTab, reduceMotion]);
+
+  if (!featured) return null;
+
+  const hasRange =
+    featured.endDate && featured.endDate !== featured.date;
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 auto-rows-[150px] sm:auto-rows-[170px] gap-3">
-      {cards.map((event, index) => {
-        const layout = [
-          "col-span-2 row-span-2",
-          "col-span-1 row-span-1",
-          "col-span-1 row-span-2",
-          "col-span-2 row-span-1",
-          "col-span-1 row-span-1",
-          "col-span-1 row-span-2",
-          "col-span-2 row-span-2",
-          "col-span-1 row-span-1",
-          "col-span-1 row-span-1",
-          "col-span-2 row-span-1",
-          "col-span-1 row-span-2",
-          "col-span-1 row-span-1",
-          "col-span-2 row-span-2",
-          "col-span-1 row-span-1",
-        ][index % 14];
+    <section
+      id="events"
+      className="scroll-mt-20 py-16 sm:py-20 lg:py-28 bg-teal-50 overflow-hidden"
+    >
+      <style>{`
+        @keyframes es-zoom {
+          from { opacity: 0; transform: scale(1.08); }
+          to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes es-rise {
+          from { opacity: 0; transform: translateY(14px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .es-zoom { animation: es-zoom 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .es-rise { animation: es-rise 600ms ease-out both; }
+        .es-strip { scrollbar-width: none; }
+        .es-strip::-webkit-scrollbar { display: none; }
+        @media (prefers-reduced-motion: reduce) {
+          .es-zoom, .es-rise { animation: none; }
+        }
+      `}</style>
 
-        return (
-          <a
-            key={event.id || index}
-            href={event.href || undefined}
-            onClick={(e) => !event.href && e.preventDefault()}
-            className={`group relative overflow-hidden rounded-2xl bg-slate-100 ${layout}`}
-          >
-            {event.image ? (
+      <div className="max-w-7xl mx-auto px-5 lg:px-8">
+        {/* HEADER */}
+
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-7 mb-8 sm:mb-10">
+          <SectionHeading
+            eyebrow="Beyond the classroom"
+            title={`Events that bring ${collegeName} to life`}
+            description="Festivals, competitions, performances and celebrations. See what is coming next and relive the moments that made it special."
+            flush
+          />
+
+          <div className="flex flex-wrap items-center gap-3">
+            {showTabs && (
+              <div className="inline-flex rounded-full bg-slate-100 p-1">
+                {[
+                  ["upcoming", "Upcoming", upcoming.length],
+                  ["past", "Past events", past.length],
+                ].map(([id, label, count]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => changeTab(id)}
+                    className={`px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold transition ${
+                      currentTab === id
+                        ? "bg-[#0f766e] text-white shadow-md"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {label}
+                    <span className="ml-2 opacity-70">{count}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => go(safeIndex - 1)}
+                aria-label="Previous event"
+                className="w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-600 flex items-center justify-center hover:bg-[#0f766e] hover:border-[#0f766e] hover:text-white transition"
+              >
+                <ChevronLeft size={19} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => go(safeIndex + 1)}
+                aria-label="Next event"
+                className="w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-600 flex items-center justify-center hover:bg-[#0f766e] hover:border-[#0f766e] hover:text-white transition"
+              >
+                <ChevronRight size={19} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* FEATURED EVENT */}
+
+        <div
+          className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.9fr)] overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_20px_50px_rgba(15,23,42,0.12)]"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+        >
+          <div className="relative min-h-[300px] sm:min-h-[420px] lg:min-h-[520px] overflow-hidden bg-slate-200">
+            {featured.image ? (
               <img
-                src={event.image}
-                alt={event.title}
-                loading="lazy"
-                className="absolute inset-0 w-full h-full object-cover transition duration-700 group-hover:scale-110"
+                key={`${currentTab}-${featured.id}-${safeIndex}`}
+                src={featured.image}
+                alt={featured.title}
+                className="es-zoom absolute inset-0 w-full h-full object-cover"
               />
             ) : (
-              <div className="absolute inset-0 bg-slate-200" />
+              <div className="absolute inset-0 bg-gradient-to-br from-slate-200 to-teal-100" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent opacity-90" />
-            <div className="absolute left-0 right-0 bottom-0 p-4 text-white">
-              {event.date && (
-                <div className="flex items-center gap-1.5 text-[9px] uppercase tracking-[0.15em] font-bold text-white/70">
-                  <CalendarDays size={11} />
-                  {formatEventDate(event.date)}
-                </div>
-              )}
-              <h3 className="mt-1 text-sm sm:text-base font-bold leading-tight line-clamp-2">
-                {event.title}
-              </h3>
+
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/5 to-transparent" />
+
+            <div className="absolute left-5 top-5 sm:left-7 sm:top-7">
+              <DateBadge value={featured.date} />
             </div>
-            <span className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
-              <ExternalLink size={14} />
-            </span>
-          </a>
-        );
-      })}
-    </div>
+
+            <div className="absolute right-5 top-5 sm:right-7 sm:top-7 flex items-center gap-2 rounded-full bg-white/90 backdrop-blur-md px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-700">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isPast ? "bg-slate-400" : "bg-[#0f766e] animate-pulse"
+                }`}
+              />
+              {isPast ? "Past event" : "Upcoming"}
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between p-7 sm:p-9 lg:p-10 text-slate-900 bg-[linear-gradient(160deg,#ffffff_0%,#fff7fb_70%,#f8fafc_100%)]">
+            <div key={`${currentTab}-${safeIndex}`} className="es-rise">
+              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#f97316]">
+                {isPast ? "Moments from campus" : "Save the date"}
+              </p>
+
+              <h3 className="mt-4 font-display uppercase text-3xl sm:text-4xl lg:text-5xl leading-[1.05]">
+                {featured.title}
+              </h3>
+
+              {featured.description && (
+                <p className="mt-4 text-sm leading-7 text-slate-600 line-clamp-4">
+                  {featured.description}
+                </p>
+              )}
+
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                {featured.date && (
+                  <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700">
+                    <CalendarDays size={14} />
+                    {formatEventDate(featured.date)}
+                    {hasRange ? ` - ${formatEventDate(featured.endDate)}` : ""}
+                  </span>
+                )}
+
+                {featured.time && (
+                  <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700">
+                    <Clock size={14} />
+                    {featured.time}
+                  </span>
+                )}
+
+                {featured.location && (
+                  <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700">
+                    <MapPin size={14} />
+                    {featured.location}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-8 flex items-center justify-between gap-4">
+              {featured.href ? (
+                <a
+                  href={featured.href}
+                  className="group inline-flex items-center gap-2 rounded-full bg-[#0f766e] text-white pl-5 pr-3 py-2.5 text-xs font-bold uppercase tracking-wider hover:bg-[#115e59] transition"
+                >
+                  View event
+                  <span className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center">
+                    <ArrowRight
+                      size={15}
+                      className="transition-transform duration-300 group-hover:translate-x-0.5"
+                    />
+                  </span>
+                </a>
+              ) : (
+                <span />
+              )}
+
+              <p className="text-sm font-semibold text-slate-500 tabular-nums">
+                {String(safeIndex + 1).padStart(2, "0")}
+                <span className="mx-1 text-slate-300">/</span>
+                {String(list.length).padStart(2, "0")}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* POSTER STRIP */}
+
+        {list.length > 1 && (
+          <div
+            ref={stripRef}
+            className="es-strip relative mt-6 flex gap-3 sm:gap-4 overflow-x-auto pb-3 pt-2 snap-x"
+          >
+            {list.map((event, index) => {
+              const isActive = index === safeIndex;
+
+              return (
+                <button
+                  type="button"
+                  key={`${event.id}-${index}`}
+                  onClick={() => setActiveIndex(index)}
+                  aria-label={`Show ${event.title}`}
+                  className={`group relative shrink-0 snap-start w-[150px] sm:w-[190px] lg:w-[210px] aspect-[3/4] overflow-hidden rounded-2xl border-2 text-left transition duration-300 ${
+                    isActive
+                      ? "border-[#0f766e] shadow-xl shadow-[#0f766e]/20 -translate-y-1"
+                      : "border-transparent opacity-70 hover:opacity-100 hover:-translate-y-1"
+                  }`}
+                >
+                  {event.image ? (
+                    <img
+                      src={event.image}
+                      alt=""
+                      loading="lazy"
+                      className="absolute inset-0 w-full h-full object-cover transition duration-700 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 bg-gradient-to-br from-slate-200 to-teal-100" />
+                  )}
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/5 to-transparent" />
+
+                  <div className="absolute left-3 top-3">
+                    <DateBadge value={event.date} small />
+                  </div>
+
+                  <p className="absolute inset-x-3 bottom-3 text-sm font-bold leading-tight text-white line-clamp-2">
+                    {event.title}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -1391,19 +1602,23 @@ function EventCollage({ events }) {
    SECTION HEADING
 ------------------------------------------------------------------ */
 
-function SectionHeading({ eyebrow, title, description }) {
+function SectionHeading({ eyebrow, title, description, center = false, flush = false }) {
   return (
-    <div className="max-w-2xl mb-12">
-      <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#2D59B2]">
+    <div
+      className={`max-w-3xl ${flush ? "" : "mb-10 sm:mb-14"} ${
+        center ? "mx-auto text-center" : ""
+      }`}
+    >
+      <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.4em] text-[#0f766e]">
         {eyebrow}
       </p>
 
-      <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mt-3">
+      <h2 className="mt-3 font-display uppercase text-4xl sm:text-5xl lg:text-6xl leading-[1.02] text-slate-900">
         {title}
       </h2>
 
       {description && (
-        <p className="text-slate-500 leading-7 mt-4">{description}</p>
+        <p className="mt-4 text-slate-600 leading-7 max-w-2xl">{description}</p>
       )}
     </div>
   );
@@ -1600,11 +1815,11 @@ export default function CollegePage() {
 
   if (loading && !college) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-900">
         <div className="text-center">
-          <div className="w-10 h-10 border-4 border-[#2D59B2] border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="w-10 h-10 border-4 border-[#0f766e] border-t-transparent rounded-full animate-spin mx-auto" />
 
-          <p className="mt-4 text-slate-500">Loading college website...</p>
+          <p className="mt-4 text-slate-600">Loading college website...</p>
         </div>
       </div>
     );
@@ -1616,18 +1831,18 @@ export default function CollegePage() {
 
   if (!college) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 px-5 text-center">
-        <Building2 size={52} className="text-slate-400 mb-5" />
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-slate-900 px-5 text-center">
+        <Building2 size={52} className="text-slate-300 mb-5" />
 
-        <h1 className="text-3xl font-bold text-slate-800">College Not Found</h1>
+        <h1 className="font-display uppercase text-4xl text-slate-900">College Not Found</h1>
 
-        <p className="text-slate-500 mt-3">
+        <p className="text-slate-600 mt-3">
           We couldn't find a college with this address.
         </p>
 
         <Link
           to="/"
-          className="mt-7 bg-[#2D59B2] text-white px-6 py-3 rounded-lg"
+          className="mt-7 bg-[#0f766e] text-white px-6 py-3 rounded-full font-semibold"
         >
           Go Home
         </Link>
@@ -1644,8 +1859,8 @@ export default function CollegePage() {
     { id: "about", label: "About" },
     courses.length > 0 && { id: "courses", label: "Courses" },
     achievements.length > 0 && { id: "achievements", label: "Achievements" },
-    videos.length > 0 && { id: "videos", label: "Videos" },
     events.length > 0 && { id: "events", label: "Events" },
+    videos.length > 0 && { id: "videos", label: "Videos" },
     { id: "gallery", label: "Gallery" },
   ].filter(Boolean);
 
@@ -1657,8 +1872,15 @@ export default function CollegePage() {
      PAGE
   ---------------------------------------------------------------- */
 
+  const year = new Date().getFullYear();
+  const heroMeta = [year, college.name, college.location].filter(Boolean).join(" | ");
+  const aboutImage = gallery[0]?.image || college.hero_background_image || "";
+  const footerImage = gallery[1]?.image || gallery[0]?.image || college.hero_background_image || "";
+
   return (
-    <div className="min-h-screen bg-[#fbfcfe] text-slate-800">
+    <div className="min-h-screen bg-slate-50 text-slate-800">
+      <style>{FONT_CSS}</style>
+
       {/* ==========================================================
           NAVBAR
       ========================================================== */}
@@ -1671,207 +1893,103 @@ export default function CollegePage() {
 
       <section
         id="home"
-        className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950 text-white"
-        style={{
-          backgroundImage: college.hero_background_image
-            ? `linear-gradient(
-                180deg,
-                rgba(8, 20, 45, 0.28) 0%,
-                rgba(8, 20, 45, 0.48) 55%,
-                rgba(8, 20, 45, 0.68) 100%
-              ), url("${college.hero_background_image}")`
-            : undefined,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-        }}
+        className="relative isolate flex min-h-[72svh] items-start overflow-hidden bg-slate-100 text-slate-900 sm:min-h-[78svh]"
       >
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/10 via-transparent to-slate-950/20" />
+        {college.hero_background_image ? (
+          <img
+            src={college.hero_background_image}
+            alt=""
+            className="absolute inset-0 -z-20 h-full w-full object-cover"
+          />
+        ) : (
+          <div className="absolute inset-0 -z-20 bg-gradient-to-br from-slate-100 via-teal-50 to-white" />
+        )}
 
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pt-28 pb-32 sm:px-8">
-          <div className="mx-auto max-w-6xl text-center">
-            <div className="flex items-center justify-center gap-4 text-[10px] sm:text-xs font-bold uppercase tracking-[0.3em] text-white/90">
-              <span className="h-px w-8 bg-amber-400/80" />
-              {college.full_name || college.name}
-              <span className="h-px w-8 bg-amber-400/80" />
-            </div>
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(248,250,252,0.52)_0%,rgba(248,250,252,0.34)_40%,rgba(248,250,252,0.86)_82%,#f8fafc_100%)]" />
 
-            <h1 className="mt-8 text-5xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-8xl">
-              {heroTitleParts.map((part, index) =>
-                /^(chapter|future)$/i.test(part) ? (
-                  <span key={index} className="text-[#ec0878]">
-                    {part}
-                  </span>
-                ) : (
-                  part
-                )
-              )}
-            </h1>
+        <div className="relative mx-auto w-full max-w-7xl px-5 pt-36 pb-12 sm:px-8 sm:pt-40 sm:pb-14">
+          <p className="inline-flex items-center gap-3 text-[10px] sm:text-xs font-bold uppercase tracking-[0.3em] text-slate-700">
+            <span className="h-px w-10 bg-[#f97316]" />
+            {college.full_name || college.name}
+          </p>
 
-            <p className="mt-7 text-[10px] sm:text-xs font-bold uppercase tracking-[0.28em] text-white/85">
-              Shape your future at {college.name}
-            </p>
+          <h1 className="mt-6 max-w-5xl font-display uppercase leading-[0.95] text-slate-900 text-[3.4rem] sm:text-8xl lg:text-[9.5rem]">
+            {heroTitleParts.map((part, index) =>
+              /^(chapter|future)$/i.test(part) ? (
+                <span
+                  key={index}
+                  className="relative isolate inline-block px-[0.12em] text-white"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 inset-y-[0.14em] -z-10 -skew-x-12 bg-[#f97316]"
+                  />
+                  {part}
+                </span>
+              ) : (
+                part
+              )
+            )}
+          </h1>
+
+          <p className="mt-6 text-sm sm:text-base font-bold tracking-wide text-slate-700">
+            {heroMeta}
+          </p>
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a
+              href="#about"
+              className="group inline-flex items-center gap-2 rounded-full bg-[#0f766e] pl-6 pr-3 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#115e59] transition"
+            >
+              Explore
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
+                <ArrowRight
+                  size={15}
+                  className="transition-transform duration-300 group-hover:translate-x-0.5"
+                />
+              </span>
+            </a>
+
+            <a
+              href={ctaHref}
+              className="inline-flex items-center rounded-full border border-slate-300 bg-white/70 px-6 py-3 text-xs font-bold uppercase tracking-wider text-slate-800 hover:border-[#0f766e] hover:bg-[#0f766e] hover:text-white transition"
+            >
+              Contact us
+            </a>
           </div>
         </div>
-
-        {college.location && (
-          <p className="absolute bottom-7 right-6 z-10 text-right text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.22em] text-white/90">
-            {college.location}
-          </p>
-        )}
       </section>
 
       {/* ==========================================================
           ABOUT
       ========================================================== */}
 
-      <section id="about" className="scroll-mt-20 py-20 lg:py-28">
+      <section id="about" className="scroll-mt-20 bg-[#f7fbfa] py-8 sm:py-12 lg:py-16">
         <div className="max-w-7xl mx-auto px-5 lg:px-8">
-          <SectionHeading
-            eyebrow="Get to know us"
-            title={`Discover ${college.name}`}
-            description="Learn about our institution and the opportunities we provide."
-          />
+          <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,280px)_1fr] sm:gap-7 lg:grid-cols-[minmax(0,340px)_1fr] lg:gap-10">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border-4 border-teal-100 bg-slate-100">
+              {aboutImage ? (
+                <img
+                  src={aboutImage}
+                  alt={college.name}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              ) : (
+                <div className="absolute inset-0 bg-gradient-to-br from-slate-200 to-teal-100" />
+              )}
 
-          <p className="max-w-4xl text-slate-600 leading-8 text-lg whitespace-pre-line">
-            {college.about || "College information will be updated soon."}
-          </p>
-        </div>
-      </section>
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-transparent" />
 
-      {/* ==========================================================
-          ACHIEVEMENTS
-      ========================================================== */}
-
-      {achievements.length > 0 && (
-        <section id="achievements" className="scroll-mt-20 py-8 lg:py-10 bg-white">
-          <div className="w-full bg-[#12395f] text-white">
-            <div className="mx-auto grid max-w-5xl grid-cols-[repeat(auto-fit,minmax(140px,1fr))] overflow-hidden">
-              {achievements.map((item, index) => (
-                <div
-                  key={item.id || index}
-                  className="min-w-0 px-3 py-7 text-center sm:py-8"
-                >
-                  <p className="text-2xl sm:text-3xl font-bold leading-tight">
-                    {item.value}
-                  </p>
-
-                  <h3 className="mt-1 text-[10px] sm:text-xs leading-tight text-white/85">
-                    {item.title}
-                  </h3>
-                </div>
-              ))}
+              <p className="absolute bottom-4 left-5 -rotate-3 font-brush text-3xl text-white sm:text-4xl">
+                About us
+              </p>
             </div>
-          </div>
-        </section>
-      )}
 
-      {/* ==========================================================
-          COURSES
-      ========================================================== */}
-
-      {courses.length > 0 && (
-        <section id="courses" className="scroll-mt-20 py-20 lg:py-28">
-          <div className="max-w-7xl mx-auto px-5 lg:px-8">
-            <SectionHeading
-              eyebrow="Academic opportunities"
-              title="Explore Our Programmes"
-              description={`Discover the academic programmes offered by ${college.name}.`}
-            />
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {courses.map((course, index) => (
-                <div
-                  key={course.id || index}
-                  className="group border border-slate-200 rounded-2xl p-7 hover:border-[#2D59B2] hover:shadow-xl transition duration-300"
-                >
-                  <div className="w-14 h-14 bg-blue-50 rounded-xl flex items-center justify-center group-hover:bg-[#2D59B2] transition">
-                    <BookOpen
-                      size={27}
-                      className="text-[#2D59B2] group-hover:text-white transition"
-                    />
-                  </div>
-
-                  <h3 className="text-xl font-bold mt-6">
-                    {course.name || course.title}
-                  </h3>
-
-                  <p className="text-sm text-slate-500 mt-2">
-                    {course.level || course.description || "Academic Programme"}
-                  </p>
-
-                  {course.duration && (
-                    <p className="text-sm text-slate-500 mt-3">
-                      Duration: {course.duration}
-                    </p>
-                  )}
-
-                  <div className="flex items-center gap-2 text-[#2D59B2] font-semibold text-sm mt-6">
-                    Programme Details
-                    <ArrowRight size={16} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ==========================================================
-          CAMPUS STORY / EVENTS & VIDEOS
-      ========================================================== */}
-
-      <section id="events" className="scroll-mt-20 bg-white">
-        <div className="max-w-7xl mx-auto px-5 lg:px-8 pt-16 sm:pt-20 lg:pt-24">
-          <div className="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(135deg,#f6f9ff_0%,#ffffff_48%,#fff5fa_100%)] border border-slate-200 px-6 py-10 sm:px-10 sm:py-12 lg:px-14">
-            <div className="absolute -right-24 -top-24 w-64 h-64 rounded-full bg-[#2D59B2]/8 blur-3xl" />
-            <div className="absolute -left-20 -bottom-24 w-64 h-64 rounded-full bg-[#ec0878]/8 blur-3xl" />
-
-            <div className="relative grid lg:grid-cols-[1fr_auto] items-end gap-8">
-              <div className="max-w-3xl">
-                <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.28em] text-[#2D59B2]">
-                  Beyond the classroom
-                </p>
-                <h2 className="mt-3 text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-900 leading-[1.05]">
-                  A campus full of moments worth remembering.
-                </h2>
-                <p className="mt-5 max-w-2xl text-sm sm:text-base leading-7 text-slate-500">
-                  Explore the events, people, performances, competitions and everyday
-                  experiences that give {college.name} its energy and community.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3 text-sm font-semibold text-slate-500">
-                <span className="w-2 h-2 rounded-full bg-[#ec0878]" />
-                Updated by the college
-              </div>
-            </div>
+            <p className="whitespace-pre-line text-justify text-sm leading-7 text-slate-700 sm:text-base sm:leading-8 first-letter:float-left first-letter:mr-3 first-letter:font-display first-letter:text-7xl first-letter:leading-[0.8] first-letter:text-[#0f766e]">
+              {college.about || "College information will be updated soon."}
+            </p>
           </div>
         </div>
-
-        {videos.length > 0 && (
-          <VideoShowcase videos={videos} collegeName={college.name} />
-        )}
-
-        {upcomingEvents.length > 0 && (
-          <EventMarquee
-            title="Upcoming Events"
-            eyebrow="Save the date"
-            events={upcomingEvents}
-            direction="left"
-            accent="blue"
-          />
-        )}
-
-        {pastEvents.length > 0 && (
-          <EventMarquee
-            title="Recent & Past Events"
-            eyebrow="Moments from campus"
-            events={pastEvents}
-            direction="right"
-            accent="pink"
-          />
-        )}
       </section>
 
       {/* ==========================================================
@@ -1880,31 +1998,31 @@ export default function CollegePage() {
 
       <section
         id="gallery"
-        className="scroll-mt-20 py-16 sm:py-20 lg:py-28 bg-[#f7f9fc]"
+        className="scroll-mt-20 bg-white py-10 sm:py-14 lg:py-16"
       >
         <div className="max-w-7xl mx-auto px-5 lg:px-8">
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 mb-10 sm:mb-12">
-            <div className="max-w-2xl">
-              <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.25em] text-[#2D59B2]">
-                Campus visual story
-              </p>
-              <h2 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900">
-                See campus life in motion.
-              </h2>
-              <p className="mt-4 text-slate-500 leading-7">
-                Browse a living collage of student life, arts, sports, celebrations,
-                clubs and campus experiences.
-              </p>
-            </div>
+          <div className="mb-6 text-center sm:mb-8">
+            <p className="text-[11px] font-bold uppercase tracking-[0.5em] text-[#f97316]">
+              Gallery
+            </p>
 
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <h2 className="mt-2 font-display uppercase text-3xl leading-[1.02] text-slate-900 sm:text-4xl lg:text-5xl">
+              See campus life in motion
+            </h2>
+
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+              Browse a living collage of student life, arts, sports, celebrations,
+              clubs and campus experiences.
+            </p>
+
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
               <button
                 type="button"
                 onClick={() => setActiveCategory("All")}
-                className={`shrink-0 px-4 py-2.5 rounded-full text-xs font-bold transition ${
+                className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-bold transition ${
                   activeCategory === "All"
-                    ? "bg-[#2D59B2] text-white shadow-md"
-                    : "bg-white text-slate-600 border border-slate-200 hover:border-[#2D59B2] hover:text-[#2D59B2]"
+                    ? "bg-[#0f766e] text-white shadow-md"
+                    : "border border-slate-200 bg-white text-slate-600 hover:border-[#0f766e] hover:text-[#0f766e]"
                 }`}
               >
                 All
@@ -1915,10 +2033,10 @@ export default function CollegePage() {
                   type="button"
                   key={category.id}
                   onClick={() => setActiveCategory(String(category.id))}
-                  className={`shrink-0 px-4 py-2.5 rounded-full text-xs font-bold transition ${
+                  className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-bold transition ${
                     activeCategory === String(category.id)
-                      ? "bg-[#2D59B2] text-white shadow-md"
-                      : "bg-white text-slate-600 border border-slate-200 hover:border-[#2D59B2] hover:text-[#2D59B2]"
+                      ? "bg-[#0f766e] text-white shadow-md"
+                      : "border border-slate-200 bg-white text-slate-600 hover:border-[#0f766e] hover:text-[#0f766e]"
                   }`}
                 >
                   {category.name}
@@ -1934,9 +2052,9 @@ export default function CollegePage() {
               collegeName={college.name}
             />
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl py-16 text-center">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 py-12 text-center">
               <ImageIcon size={42} className="mx-auto text-slate-300" />
-              <h3 className="font-bold text-lg mt-4">
+              <h3 className="mt-4 font-display uppercase text-2xl text-slate-900">
                 {gallery.length === 0
                   ? "Gallery Coming Soon"
                   : activeCategory === "All"
@@ -1947,60 +2065,158 @@ export default function CollegePage() {
                         )?.name || ""
                       } images yet`}
               </h3>
-              <p className="text-sm text-slate-500 mt-2">
+              <p className="mt-2 text-sm text-slate-600">
                 Images uploaded by the college manager will appear here.
               </p>
-            </div>
-          )}
-
-          {events.length > 0 && (
-            <div className="mt-14 sm:mt-18">
-              <div className="flex items-end justify-between gap-5 mb-7">
-                <div>
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#ec0878]">
-                    Event archive
-                  </p>
-                  <h3 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900">
-                    All Event Moments
-                  </h3>
-                </div>
-                <p className="hidden sm:block text-sm text-slate-400">
-                  {events.length} event{events.length === 1 ? "" : "s"}
-                </p>
-              </div>
-
-              <EventCollage events={events} />
             </div>
           )}
         </div>
       </section>
 
       {/* ==========================================================
+          ACHIEVEMENTS
+      ========================================================== */}
+
+      {achievements.length > 0 && (
+        <section id="achievements" className="scroll-mt-20 bg-teal-50 py-6">
+          <div className="mx-auto max-w-7xl px-5 lg:px-8">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px overflow-hidden border-y border-teal-100 bg-teal-100">
+              {achievements.map((item, index) => (
+                <div
+                  key={item.id || index}
+                  className="min-w-0 bg-white px-3 py-9 text-center"
+                >
+                  <p className="font-display text-4xl leading-tight text-slate-900 sm:text-5xl">
+                    {item.value}
+                  </p>
+
+                  <h3 className="mt-2 text-[10px] font-bold uppercase leading-tight tracking-[0.2em] text-[#0f766e] sm:text-xs">
+                    {item.title}
+                  </h3>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ==========================================================
+          COURSES
+      ========================================================== */}
+
+      {courses.length > 0 && (
+        <section id="courses" className="scroll-mt-20 bg-white py-20 lg:py-28">
+          <div className="max-w-7xl mx-auto px-5 lg:px-8">
+            <SectionHeading
+              eyebrow="Academic opportunities"
+              title="Explore Our Programmes"
+              description={`Discover the academic programmes offered by ${college.name}.`}
+            />
+
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {courses.map((course, index) => (
+                <div
+                  key={course.id || index}
+                  className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#0f766e] hover:shadow-lg"
+                >
+                  <span className="absolute right-5 top-3 font-display text-6xl text-slate-100 transition group-hover:text-[#0f766e]/30">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-teal-100 bg-teal-50 transition group-hover:border-[#0f766e] group-hover:bg-[#0f766e]">
+                    <BookOpen size={24} className="text-[#0f766e] transition group-hover:text-white" />
+                  </div>
+
+                  <h3 className="mt-6 font-display uppercase text-2xl leading-tight text-slate-900">
+                    {course.name || course.title}
+                  </h3>
+
+                  <p className="mt-2 text-sm text-slate-600">
+                    {course.level || course.description || "Academic Programme"}
+                  </p>
+
+                  {course.duration && (
+                    <p className="mt-3 text-sm text-slate-600">
+                      Duration: {course.duration}
+                    </p>
+                  )}
+
+                  <div className="mt-6 flex items-center gap-2 text-sm font-semibold text-[#0f766e]">
+                    Programme Details
+                    <ArrowRight size={16} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ==========================================================
+          EVENTS
+      ========================================================== */}
+
+      {events.length > 0 && (
+        <EventsShowcase
+          upcoming={upcomingEvents}
+          past={pastEvents}
+          collegeName={college.name}
+        />
+      )}
+
+      {/* ==========================================================
+          VIDEOS
+      ========================================================== */}
+
+      {videos.length > 0 && (
+        <VideoShowcase videos={videos} collegeName={college.name} />
+      )}
+
+      {/* ==========================================================
           FOOTER
       ========================================================== */}
 
-      <footer id="footer" className="bg-white text-slate-800 border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-5 lg:px-8 py-14 lg:py-16">
-          <div className="grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] gap-12 lg:gap-6">
+      <footer
+        id="footer"
+        className="relative isolate overflow-hidden border-t border-slate-200 bg-white text-slate-800"
+      >
+        {footerImage && (
+          <img
+            src={footerImage}
+            alt=""
+            className="absolute inset-0 -z-20 h-full w-full object-cover opacity-[0.4]"
+          />
+        )}
+
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-white/80 via-white/75 to-white/85" />
+
+        <div className="max-w-7xl mx-auto px-5 lg:px-8 py-16 lg:py-20">
+          <div className="grid gap-12 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-10">
             {/* ====================================================
-                LEFT: LOGO, DESCRIPTION, SOCIAL
+                LEFT: LOGO, TAGLINE, SOCIAL
             ==================================================== */}
 
             <div className="max-w-xl">
-              {college.logo ? (
-                <img
-                  src={college.logo}
-                  alt={`${college.name} logo`}
-                  className="h-20 sm:h-24 w-auto max-w-full object-contain object-left"
-                />
-              ) : (
-                <h2 className="text-3xl sm:text-4xl font-bold tracking-wide text-slate-900">
-                  {college.name}
-                </h2>
+              {college.logo && (
+                <span className="inline-flex rounded-2xl border border-slate-100 bg-white px-4 py-3">
+                  <img
+                    src={college.logo}
+                    alt={`${college.name} logo`}
+                    className="h-14 w-auto max-w-full object-contain object-left sm:h-16"
+                  />
+                </span>
               )}
 
+              <p className="mt-6 font-serif text-3xl italic text-slate-600 sm:text-4xl">
+                Shape your future at
+              </p>
+
+              <p className="mt-1 font-display uppercase text-3xl text-slate-900 sm:text-4xl">
+                {college.name}
+              </p>
+
               {hasSocialLinks && (
-                <div className="flex flex-wrap items-center gap-3 mt-8">
+                <div className="mt-8 flex flex-wrap items-center gap-3">
                   <SocialLink href={footer.facebook} label="Facebook">
                     <FacebookIcon />
                   </SocialLink>
@@ -2028,22 +2244,22 @@ export default function CollegePage() {
                 RIGHT: FIND US + EXPLORE
             ==================================================== */}
 
-            <div className="grid sm:grid-cols-[minmax(0,320px)_auto] gap-6">
+            <div className="grid gap-10 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-14">
               <div>
-                <h3 className="text-xl font-semibold text-[#2D59B2]">
+                <h3 className="font-display uppercase text-2xl text-[#0f766e]">
                   Find us
                 </h3>
 
-                <div className="mt-7 space-y-7">
+                <div className="mt-7 space-y-6">
                   {/* ADDRESS */}
 
                   {footer.address && (
-                    <div className="flex items-start gap-5">
-                      <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                        <MapPin size={20} className="text-[#2D59B2]" />
+                    <div className="flex items-start gap-4">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-50">
+                        <MapPin size={19} className="text-[#f97316]" />
                       </div>
 
-                      <p className="text-slate-700 leading-8 pt-1 whitespace-pre-line">
+                      <p className="whitespace-pre-line pt-1.5 leading-7 text-slate-700">
                         {footer.address}
                       </p>
                     </div>
@@ -2052,17 +2268,17 @@ export default function CollegePage() {
                   {/* PHONES */}
 
                   {footer.phones.length > 0 && (
-                    <div className="flex items-start gap-5">
-                      <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                        <Phone size={20} className="text-[#2D59B2]" />
+                    <div className="flex items-start gap-4">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-50">
+                        <Phone size={19} className="text-[#f97316]" />
                       </div>
 
-                      <div className="pt-1 flex flex-col">
+                      <div className="flex flex-col pt-1">
                         {footer.phones.map((phone) => (
                           <a
                             key={phone}
                             href={`tel:${phone.replace(/\s+/g, "")}`}
-                            className="text-slate-700 leading-9 hover:text-[#2D59B2] transition"
+                            className="leading-8 text-slate-700 transition hover:text-[#0f766e]"
                           >
                             {phone}
                           </a>
@@ -2074,17 +2290,17 @@ export default function CollegePage() {
                   {/* EMAILS */}
 
                   {footer.emails.length > 0 && (
-                    <div className="flex items-start gap-5">
-                      <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                        <Mail size={20} className="text-[#2D59B2]" />
+                    <div className="flex items-start gap-4">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-50">
+                        <Mail size={19} className="text-[#f97316]" />
                       </div>
 
-                      <div className="pt-1 flex flex-col">
+                      <div className="flex flex-col pt-1">
                         {footer.emails.map((email) => (
                           <a
                             key={email}
                             href={`mailto:${email}`}
-                            className="text-slate-700 leading-9 break-all hover:text-[#2D59B2] transition"
+                            className="break-all leading-8 text-slate-700 transition hover:text-[#0f766e]"
                           >
                             {email}
                           </a>
@@ -2096,16 +2312,16 @@ export default function CollegePage() {
                   {/* WEBSITE */}
 
                   {footer.website && (
-                    <div className="flex items-start gap-5">
-                      <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                        <Globe size={20} className="text-[#2D59B2]" />
+                    <div className="flex items-start gap-4">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-50">
+                        <Globe size={19} className="text-[#f97316]" />
                       </div>
 
                       <a
                         href={footer.website}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-slate-700 leading-8 pt-1 break-all hover:text-[#2D59B2] transition"
+                        className="break-all pt-1.5 leading-7 text-slate-700 transition hover:text-[#0f766e]"
                       >
                         {footer.website
                           .replace(/^https?:\/\//, "")
@@ -2117,7 +2333,7 @@ export default function CollegePage() {
                   {/* NO CONTACT INFORMATION */}
 
                   {!hasContactDetails && (
-                    <p className="text-slate-500 leading-7">
+                    <p className="leading-7 text-slate-500">
                       Contact information will be updated soon.
                     </p>
                   )}
@@ -2125,24 +2341,18 @@ export default function CollegePage() {
               </div>
 
               <nav aria-label="Footer navigation">
-                <h3 className="text-xl font-semibold text-[#2D59B2]">
+                <h3 className="font-display uppercase text-2xl text-[#0f766e]">
                   Explore
                 </h3>
 
-                <div className="mt-7 flex flex-col items-start gap-4">
-                  {[
-                    ["Home", "#home"],
-                    ["About", "#about"],
-                    videos.length > 0 ? ["Videos", "#videos"] : null,
-                    events.length > 0 ? ["Events", "#events"] : null,
-                    ["Gallery", "#gallery"],
-                  ].filter(Boolean).map(([label, href]) => (
+                <div className="mt-7 flex flex-col items-start gap-3.5">
+                  {navLinks.map((link) => (
                     <a
-                      key={label}
-                      href={href}
-                      className="text-slate-700 hover:text-[#2D59B2] transition"
+                      key={link.id}
+                      href={`#${link.id}`}
+                      className="text-slate-700 transition hover:text-[#0f766e]"
                     >
-                      {label}
+                      {link.label}
                     </a>
                   ))}
                 </div>
@@ -2154,9 +2364,9 @@ export default function CollegePage() {
               COPYRIGHT
           ====================================================== */}
 
-          <div className="border-t border-slate-200 mt-14 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="mt-14 flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-slate-500">
-              © {new Date().getFullYear()} {college.name}. All rights reserved.
+              © {year} {college.name}. All rights reserved.
             </p>
 
             <p className="text-sm text-slate-400">Powered by College Catalogue</p>
