@@ -1169,7 +1169,7 @@ export default function CollegePage() {
           <h2 className="font-serif text-3xl font-bold text-[#2d59b2] sm:text-6xl">
             About Us
           </h2>
-          <p className="mx-auto mt-3 max-w-3xl whitespace-pre-line text-center text-sm leading-5 text-slate-600 sm:text-base sm:leading-6">
+          <p className="mx-auto mt-3 max-w-5xl whitespace-pre-line text-center font-sans text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
             {college.about || "College information will be updated soon."}
           </p>
         </div>
@@ -1203,7 +1203,7 @@ export default function CollegePage() {
         className="scroll-mt-20 bg-white py-10 sm:py-14 lg:py-16"
       >
         <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-5 lg:px-6">
-          <h2 className="mb-6 font-sans text-5xl font-extrabold leading-none tracking-tight text-[#0b2e63] sm:text-6xl lg:text-7xl">
+          <h2 className="mb-6 text-center font-sans text-5xl font-extrabold leading-none tracking-tight text-[#0b2e63] sm:text-6xl lg:text-7xl">
             Moments That <span className="text-[#83b918]">Matter</span>
           </h2>
 
