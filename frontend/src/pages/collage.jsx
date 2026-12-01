@@ -184,12 +184,17 @@ export default function EventCollage({
                 key={activeVideo.id || activeVideo.videoUrl}
                 src={activeVideo.videoUrl}
                 poster={activeVideo.poster || undefined}
-                controls
                 autoPlay
                 muted
                 playsInline
                 preload="metadata"
-                className="absolute inset-0 h-full w-full bg-black object-contain"
+                loop={featuredVideos.length === 1}
+                onEnded={() =>
+                  setVideoIndex(
+                    (index) => (index + 1) % featuredVideos.length
+                  )
+                }
+                className="absolute inset-0 h-full w-full bg-black object-cover"
               />
             ) : (
               <div className="absolute inset-0 flex items-center justify-center bg-slate-900 px-6 text-center text-sm font-medium text-white/75">
@@ -199,16 +204,11 @@ export default function EventCollage({
 
             {activeVideo && (
               <>
-                <div className="pointer-events-none absolute left-4 right-24 top-4 rounded-lg bg-black/55 px-3 py-2 text-white backdrop-blur-sm">
-                  <p className="truncate text-sm font-semibold">
-                    {activeVideo.title || "Campus video"}
-                  </p>
-                  {activeVideo.category && (
-                    <p className="mt-0.5 truncate text-xs text-white/75">
-                      {activeVideo.category}
-                    </p>
-                  )}
-                </div>
+                {activeVideo.description && (
+                  <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-lg bg-black/55 px-3 py-2 text-sm font-semibold text-white backdrop-blur-sm">
+                    {activeVideo.description}
+                  </div>
+                )}
 
                 {featuredVideos.length > 1 && (
                   <div className="absolute right-4 top-4 flex gap-2">
