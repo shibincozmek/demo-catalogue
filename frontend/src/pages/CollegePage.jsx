@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import Lenis from "lenis";
+import "lenis/dist/lenis.css";
 
 import { useParams, Link } from "react-router-dom";
 
@@ -467,6 +469,29 @@ function usePrefersReducedMotion() {
   }, []);
 
   return reduced;
+}
+
+function SmoothPageScroll() {
+  const reduceMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    if (
+      reduceMotion ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const lenis = new Lenis({
+      autoRaf: true,
+      duration: 1.1,
+      smoothWheel: true,
+    });
+
+    return () => lenis.destroy();
+  }, [reduceMotion]);
+
+  return null;
 }
 
 /* ------------------------------------------------------------------
@@ -1090,6 +1115,7 @@ export default function CollegePage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
+      <SmoothPageScroll />
       <style>{FONT_CSS}</style>
 
       {/* ==========================================================
@@ -1348,11 +1374,10 @@ export default function CollegePage() {
               )}
 
               <p className="mt-4 font-serif text-3xl italic text-slate-600 sm:text-4xl">
-                Shape your future at
-              </p>
-
-              <p className="mt-1 font-display uppercase text-3xl text-slate-900 sm:text-4xl">
-                {college.name}
+                Shape your future at{" "}
+                <span className="font-display not-italic uppercase text-slate-900">
+                  {college.name}
+                </span>
               </p>
 
               {hasSocialLinks && (
@@ -1509,7 +1534,7 @@ export default function CollegePage() {
               © {year} {college.name}. All rights reserved.
             </p>
 
-            <p className="text-sm text-slate-400">Powered by College Catalogue</p>
+            <p className="text-sm text-slate-400">Powered by Cozmek Pvt. Ltd</p>
           </div>
         </div>
       </footer>
