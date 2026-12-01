@@ -1,4 +1,6 @@
 
+from pathlib import Path
+
 from django.contrib.auth import authenticate
 from django.db import transaction
 from django.utils.text import slugify
@@ -21,6 +23,7 @@ from .models import (
     Achievement,
     GalleryCategory,
     GalleryItem,
+    CollegeVideo,
     CollegeFooter,
 )
 
@@ -29,6 +32,7 @@ from .serializers import (
     AchievementSerializer,
     GalleryCategorySerializer,
     GalleryItemSerializer,
+    CollegeVideoSerializer,
     CollegeUpdateSerializer,
     CollegeFooterSerializer,
 )
@@ -718,5 +722,155 @@ def cm_delete_gallery_image(request, image_id):
         image.image.delete(save=False)
 
     image.delete()
+
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# --------------------------------------------------
+# CM GALLERY VIDEOS
+# GET / POST /api/cm/gallery/videos/
+# --------------------------------------------------
+
+@api_view(["GET", "POST"])
+@authentication_classes([TokenAuthentication])
+@permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser, JSONParser])
+def cm_gallery_videos(request):
+    college = get_manager_college(request)
+
+    if not college:
+        return Response(
+            {"message": "No college assigned."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    if request.method == "GET":
+        videos = (
+            CollegeVideo.objects
+            .filter(
+                college=college,
+                is_active=True,
+                category__is_active=True,
+            )
+            .exclude(category__slug="posters")
+            .select_related("category")
+            .order_by("display_order", "-created_at")
+        )
+
+        return Response(
+            CollegeVideoSerializer(
+                videos,
+                many=True,
+                context={"request": request},
+            ).data
+        )
+
+    video_file = request.FILES.get("video")
+    if not video_file:
+        return Response(
+            {"video": ["Please select a video file."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    allowed_extensions = {".mp4", ".m4v", ".mov", ".webm", ".ogv", ".ogg"}
+    if Path(video_file.name).suffix.lower() not in allowed_extensions:
+        return Response(
+            {"video": ["Upload an MP4, M4V, MOV, WebM, OGV or OGG video."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if not video_file.size:
+        return Response(
+            {"video": ["The selected video file is empty."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    category_id = request.data.get("category")
+    if not category_id:
+        return Response(
+            {"category": ["Please select a category."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    try:
+        category_id = int(category_id)
+    except (TypeError, ValueError):
+        return Response(
+            {"category": ["Invalid category selection."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    category = get_gallery_category_by_id(college, category_id)
+    if not category or category.slug == "posters":
+        return Response(
+            {
+                "category": [
+                    "Please select an active, non-Posters category belonging to your college."
+                ]
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    title = str(request.data.get("title", "")).strip() or video_file.name
+    if len(title) > 200:
+        return Response(
+            {"title": ["Video titles must be 200 characters or fewer."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    video = CollegeVideo.objects.create(
+        college=college,
+        category=category,
+        title=title,
+        description=str(request.data.get("description", "")).strip(),
+        video=video_file,
+        is_active=True,
+    )
+
+    return Response(
+        {
+            "message": "Gallery video uploaded successfully.",
+            "video": CollegeVideoSerializer(
+                video,
+                context={"request": request},
+            ).data,
+        },
+        status=status.HTTP_201_CREATED,
+    )
+
+
+# --------------------------------------------------
+# DELETE GALLERY VIDEO
+# DELETE /api/cm/gallery/videos/<id>/
+# --------------------------------------------------
+
+@api_view(["DELETE"])
+@authentication_classes([TokenAuthentication])
+@permission_classes([IsAuthenticated])
+def cm_delete_gallery_video(request, video_id):
+    college = get_manager_college(request)
+
+    if not college:
+        return Response(
+            {"message": "No college assigned."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    video = CollegeVideo.objects.filter(
+        id=video_id,
+        college=college,
+    ).first()
+
+    if not video:
+        return Response(
+            {"message": "Gallery video not found."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    if video.video:
+        video.video.delete(save=False)
+    if video.poster:
+        video.poster.delete(save=False)
+
+    video.delete()
 
     return Response(status=status.HTTP_204_NO_CONTENT)

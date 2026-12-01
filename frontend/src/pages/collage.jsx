@@ -1,29 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 /**
- * Event collage card (React + Tailwind + lucide-react)
+ * College gallery collage (React + Tailwind + lucide-react)
  *
- * Left: a fixed nested-masonry mosaic. The tiles stand still; the PHOTOS
- * inside each tile slide from right to left, each tile on its own rhythm.
- * Right: a featured event card whose photo also slides in from the right,
- * with prev / next buttons. Hover or focus pauses everything.
+ * The left mosaic cycles through categorized photos. The featured card on
+ * the right is reserved for videos and never falls back to a photo.
  *
  * <EventCollage
- *   events={[
- *     {
- *       src: "/img/josh-dance.jpg",
- *       title: "Classical & Fusion Dance",
- *       category: "Arts",
- *       venue: "Vijaya Auditorium",
- *       status: "Held",
- *       date: "Feb 2026",
- *     },
- *     "/img/just-a-url.jpg", // plain strings still work
- *   ]}
+ *   images={[{ src: "/img/campus.jpg", category: "Campus" }]}
+ *   videos={[{ videoUrl: "/media/campus.mp4", title: "Campus life" }]}
  * />
- * `images` is accepted as an alias of `events`. Use 8 to 16 different photos.
- * `interval` (ms) is how long a photo stays before sliding to the next one.
+ * `events` remains an alias of `images`; `interval` controls photo rotation.
  */
 
 const GAP = 8;
@@ -59,8 +47,7 @@ const FALLBACK = [
   "#f2b84b,#c2257a",
 ];
 
-// Track is 400% wide (4 slots). Hold on each photo, then glide one slot left.
-// The 4th slot is a copy of the 1st, so the jump back to 0 is invisible.
+// Track is 400% wide (4 slots). The 4th slot copies the first for a seamless loop.
 const CSS = `
 @keyframes ec-slide {
   0%, 27%        { transform: translateX(0); }
@@ -68,16 +55,10 @@ const CSS = `
   66.66%, 93.66% { transform: translateX(-50%); }
   100%           { transform: translateX(-75%); }
 }
-@keyframes ec-in  { from { transform: translateX(100%); }  to { transform: none; } }
-@keyframes ec-out { from { transform: none; } to { transform: translateX(-100%); } }
-@keyframes ec-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .ec-slide { animation: ec-slide 15s cubic-bezier(.65,0,.35,1) infinite; }
-.ec-in    { animation: ec-in .7s cubic-bezier(.65,0,.35,1) both; }
-.ec-out   { animation: ec-out .7s cubic-bezier(.65,0,.35,1) both; }
-.ec-rise  { animation: ec-rise .5s .25s ease-out both; }
 .ec-card:hover .ec-slide, .ec-card:focus-within .ec-slide { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .ec-slide, .ec-in, .ec-out, .ec-rise { animation: none; }
+  .ec-slide { animation: none; }
 }
 `;
 
@@ -89,25 +70,12 @@ const gradient = (it, i) => {
   return `linear-gradient(135deg, ${a}, ${b})`;
 };
 
-function Media({ it, idx, className = "", onAnimationEnd }) {
-  return it.src ? (
-    <img
-      src={it.src}
-      alt={it.title || ""}
-      draggable={false}
-      onAnimationEnd={onAnimationEnd}
-      className={`absolute inset-0 h-full w-full object-cover ${className}`}
-    />
-  ) : (
-    <div
-      onAnimationEnd={onAnimationEnd}
-      className={`absolute inset-0 ${className}`}
-      style={{ backgroundImage: gradient(it, idx) }}
-    />
-  );
-}
-
-export default function EventCollage({ events = EMPTY, images = EMPTY, interval = 5000 }) {
+export default function EventCollage({
+  events = EMPTY,
+  images = EMPTY,
+  videos = EMPTY,
+  interval = 5000,
+}) {
   const source = events.length ? events : images;
   const items = useMemo(
     () =>
@@ -117,9 +85,19 @@ export default function EventCollage({ events = EMPTY, images = EMPTY, interval 
     [source]
   );
   const n = items.length;
+  const featuredVideos = useMemo(
+    () =>
+      videos
+        .map((video) => ({
+          ...video,
+          videoUrl: video.videoUrl || video.video_url || video.video || "",
+          poster: video.poster || video.thumbnail || "",
+        }))
+        .filter((video) => video.videoUrl),
+    [videos]
+  );
 
-  // Which photos each tile cycles through. The stride shares no factor with the photo
-  // count, so every photo is used and neighbours rarely match.
+  // The stride shares no factor with the photo count, so every photo is used.
   const tiles = useMemo(() => {
     let stride = 5;
     while (n > 1 && gcd(stride, n) !== 1) stride++;
@@ -129,35 +107,25 @@ export default function EventCollage({ events = EMPTY, images = EMPTY, interval 
     });
   }, [n]);
 
-  // { cur, prev }: prev is only set while the old featured photo slides out
-  const [s, setS] = useState({ cur: 0, prev: null });
-  const paused = useRef(false);
+  const [videoIndex, setVideoIndex] = useState(0);
 
   const go = (d) => {
-    if (n < 2) return;
-    setS((x) => ({ cur: (x.cur + d + n) % n, prev: x.cur }));
+    if (featuredVideos.length < 2) return;
+    setVideoIndex(
+      (index) =>
+        (index + d + featuredVideos.length) % featuredVideos.length
+    );
   };
 
-  useEffect(() => {
-    if (n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = setInterval(() => {
-      if (!paused.current) setS((x) => ({ cur: (x.cur + 1) % n, prev: x.cur }));
-    }, interval);
-    return () => clearInterval(id);
-  }, [n, interval]);
-
-  const cur = items[s.cur];
-  const meta = [cur.category, cur.venue, cur.status, cur.date].filter(Boolean).join(" · ");
+  const activeVideo = featuredVideos.length
+    ? featuredVideos[videoIndex % featuredVideos.length]
+    : null;
 
   return (
-    <section aria-label="Event highlights">
+    <section aria-label="College gallery highlights">
       <style>{CSS}</style>
       <div
         className="ec-card"
-        onPointerEnter={() => (paused.current = true)}
-        onPointerLeave={() => (paused.current = false)}
-        onFocusCapture={() => (paused.current = true)}
-        onBlurCapture={() => (paused.current = false)}
       >
         <div className="flex flex-col gap-3 md:flex-row">
           {/* Fixed mosaic: tiles stand still, photos slide right to left inside them */}
@@ -209,47 +177,59 @@ export default function EventCollage({ events = EMPTY, images = EMPTY, interval 
             })}
           </div>
 
-          {/* Featured event: the new photo slides in from the right */}
+          {/* Featured card is reserved for videos; photos remain in the mosaic. */}
           <figure className="relative m-0 h-[440px] w-full shrink-0 overflow-hidden rounded-xl bg-slate-200 md:h-[520px] md:w-[36%] lg:h-[640px]">
-            {s.prev !== null && (
-              <Media key={`p-${s.prev}`} it={items[s.prev]} idx={s.prev} className="ec-out" />
+            {activeVideo ? (
+              <video
+                key={activeVideo.id || activeVideo.videoUrl}
+                src={activeVideo.videoUrl}
+                poster={activeVideo.poster || undefined}
+                controls
+                autoPlay
+                muted
+                playsInline
+                preload="metadata"
+                className="absolute inset-0 h-full w-full bg-black object-contain"
+              />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center bg-slate-900 px-6 text-center text-sm font-medium text-white/75">
+                No videos are available for this category yet.
+              </div>
             )}
-            <Media
-              key={`c-${s.cur}`}
-              it={cur}
-              idx={s.cur}
-              className={s.prev !== null ? "ec-in" : ""}
-              onAnimationEnd={() => setS((x) => ({ ...x, prev: null }))}
-            />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
 
-            <div className="absolute right-4 top-4 flex gap-2">
-              {[
-                { d: -1, label: "Previous event", Icon: ChevronLeft },
-                { d: 1, label: "Next event", Icon: ChevronRight },
-              ].map(({ d, label, Icon }) => (
-                <button
-                  key={d}
-                  type="button"
-                  aria-label={label}
-                  onClick={() => go(d)}
-                  className="grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-black/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                >
-                  <Icon size={18} strokeWidth={2.5} aria-hidden="true" />
-                </button>
-              ))}
-            </div>
+            {activeVideo && (
+              <>
+                <div className="pointer-events-none absolute left-4 right-24 top-4 rounded-lg bg-black/55 px-3 py-2 text-white backdrop-blur-sm">
+                  <p className="truncate text-sm font-semibold">
+                    {activeVideo.title || "Campus video"}
+                  </p>
+                  {activeVideo.category && (
+                    <p className="mt-0.5 truncate text-xs text-white/75">
+                      {activeVideo.category}
+                    </p>
+                  )}
+                </div>
 
-            <figcaption
-              key={s.cur}
-              aria-live="polite"
-              className={`absolute inset-x-0 bottom-0 p-5 text-white md:p-6 ${s.prev !== null ? "ec-rise" : ""}`}
-            >
-              {cur.title && (
-                <h3 className="font-serif text-2xl font-bold leading-tight lg:text-3xl">{cur.title}</h3>
-              )}
-              {meta && <p className="mt-1.5 text-xs text-white/75 lg:text-sm">{meta}</p>}
-            </figcaption>
+                {featuredVideos.length > 1 && (
+                  <div className="absolute right-4 top-4 flex gap-2">
+                    {[
+                      { d: -1, label: "Previous video", Icon: ChevronLeft },
+                      { d: 1, label: "Next video", Icon: ChevronRight },
+                    ].map(({ d, label, Icon }) => (
+                      <button
+                        key={d}
+                        type="button"
+                        aria-label={label}
+                        onClick={() => go(d)}
+                        className="grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-black/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                      >
+                        <Icon size={18} strokeWidth={2.5} aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </figure>
         </div>
       </div>

@@ -6,6 +6,7 @@ from .models import (
     Achievement,
     GalleryCategory,
     GalleryItem,
+    CollegeVideo,
     CollegeFooter,
 )
 
@@ -107,6 +108,59 @@ class GalleryItemSerializer(serializers.ModelSerializer):
         return url
 
 
+class CollegeVideoSerializer(serializers.ModelSerializer):
+    category_name = serializers.CharField(
+        source="category.name",
+        read_only=True,
+    )
+
+    category_slug = serializers.CharField(
+        source="category.slug",
+        read_only=True,
+    )
+
+    video_url = serializers.SerializerMethodField()
+    poster = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CollegeVideo
+        fields = [
+            "id",
+            "title",
+            "description",
+            "video_url",
+            "poster",
+            "category",
+            "category_name",
+            "category_slug",
+            "display_order",
+            "is_active",
+        ]
+        read_only_fields = [
+            "id",
+            "video_url",
+            "poster",
+            "category_name",
+            "category_slug",
+        ]
+
+    def get_video_url(self, obj):
+        if not obj.video:
+            return None
+
+        url = obj.video.url
+        request = self.context.get("request")
+        return request.build_absolute_uri(url) if request else url
+
+    def get_poster(self, obj):
+        if not obj.poster:
+            return None
+
+        url = obj.poster.url
+        request = self.context.get("request")
+        return request.build_absolute_uri(url) if request else url
+
+
 # ==========================================
 # COLLEGE FOOTER SERIALIZER
 # ==========================================
@@ -178,6 +232,8 @@ class PublicCollegeSerializer(serializers.ModelSerializer):
 
     gallery_categories = serializers.SerializerMethodField()
 
+    videos = serializers.SerializerMethodField()
+
     footer = serializers.SerializerMethodField()
 
     class Meta:
@@ -197,6 +253,7 @@ class PublicCollegeSerializer(serializers.ModelSerializer):
             "courses",
             "gallery",
             "gallery_categories",
+            "videos",
             "footer",
         ]
 
@@ -269,6 +326,25 @@ class PublicCollegeSerializer(serializers.ModelSerializer):
         return GalleryCategorySerializer(
             items,
             many=True,
+        ).data
+
+    def get_videos(self, obj):
+        items = (
+            obj.videos
+            .filter(
+                is_active=True,
+                category__is_active=True,
+            )
+            .exclude(category__slug="posters")
+            .exclude(category__name__regex=r"^\d+$")
+            .select_related("category")
+            .order_by("display_order", "-created_at")
+        )
+
+        return CollegeVideoSerializer(
+            items,
+            many=True,
+            context=self.context,
         ).data
 
     def get_footer(self, obj):

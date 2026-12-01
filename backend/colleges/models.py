@@ -218,6 +218,38 @@ class GalleryItem(models.Model):
         return self.title or f"{self.college.name} Gallery Image"
 
 
+class CollegeVideo(models.Model):
+    college = models.ForeignKey(
+        College,
+        on_delete=models.CASCADE,
+        related_name="videos",
+    )
+
+    category = models.ForeignKey(
+        GalleryCategory,
+        on_delete=models.CASCADE,
+        related_name="videos",
+    )
+
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    video = models.FileField(upload_to="college_videos/")
+    poster = models.ImageField(
+        upload_to="college_video_posters/",
+        blank=True,
+        null=True,
+    )
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["display_order", "-created_at"]
+
+    def __str__(self):
+        return self.title or f"{self.college.name} Video"
+
+
 class CollegeFooter(models.Model):
     college = models.OneToOneField(
         College,

@@ -85,9 +85,11 @@ const CMDashboard = () => {
 
   // GALLERY
   const [gallery, setGallery] = useState([]);
+  const [galleryVideos, setGalleryVideos] = useState([]);
   const [galleryCategories, setGalleryCategories] = useState([]);
 
   const [galleryFilter, setGalleryFilter] = useState("All");
+  const [galleryMediaType, setGalleryMediaType] = useState("image");
   const [galleryCategory, setGalleryCategory] = useState("");
   const [newGalleryCategory, setNewGalleryCategory] = useState("");
   const [creatingGalleryCategory, setCreatingGalleryCategory] =
@@ -121,12 +123,14 @@ const CMDashboard = () => {
           profileData,
           achievementData,
           galleryData,
+          galleryVideoData,
           categoryData,
           footerData,
         ] = await Promise.all([
           cmApi.getProfile(),
           cmApi.getAchievements(),
           cmApi.getGallery(),
+          cmApi.getGalleryVideos(),
           cmApi.getCategories(),
           cmApi.getFooter(),
         ]);
@@ -175,6 +179,21 @@ const CMDashboard = () => {
               categorySlug: item.category_slug || "",
               categoryId: item.category,
               preview: item.image,
+              description: item.description || "",
+            })
+          )
+        );
+
+        setGalleryVideos(
+          (Array.isArray(galleryVideoData) ? galleryVideoData : []).map(
+            (item) => ({
+              id: item.id,
+              title: item.title || "Gallery Video",
+              category: item.category_name || "Campus",
+              categorySlug: item.category_slug || "",
+              categoryId: item.category,
+              videoUrl: item.video_url,
+              poster: item.poster || "",
               description: item.description || "",
             })
           )
@@ -544,6 +563,77 @@ const CMDashboard = () => {
     }
   };
 
+  const handleGalleryVideoUpload = async (e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    if (!/\.(mp4|m4v|mov|webm|ogv|ogg)$/i.test(file.name)) {
+      setActionError(
+        "Please select an MP4, M4V, MOV, WebM, OGV or OGG video."
+      );
+      e.target.value = "";
+      return;
+    }
+
+    if (!galleryCategory) {
+      setActionError("Please select a gallery category.");
+      e.target.value = "";
+      return;
+    }
+
+    try {
+      setSaving(true);
+      clearMessages();
+
+      const formData = new FormData();
+      formData.append("video", file);
+      formData.append("category", galleryCategory);
+      formData.append("description", galleryDescription.trim());
+
+      const response = await cmApi.uploadGalleryVideo(formData);
+      const savedVideo = response.video;
+
+      if (!savedVideo?.video_url) {
+        throw new Error("The server did not return the uploaded video.");
+      }
+
+      const selectedCategory = galleryCategories.find(
+        (item) =>
+          String(item.id) === String(galleryCategory)
+      );
+
+      setGalleryVideos((previous) => [
+        ...previous,
+        {
+          id: savedVideo.id,
+          title: savedVideo.title || file.name,
+          category:
+            savedVideo.category_name ||
+            selectedCategory?.name ||
+            "Campus",
+          categorySlug:
+            savedVideo.category_slug ||
+            selectedCategory?.slug ||
+            "",
+          categoryId: savedVideo.category,
+          videoUrl: savedVideo.video_url,
+          poster: savedVideo.poster || "",
+          description: savedVideo.description || "",
+        },
+      ]);
+
+      setGalleryDescription("");
+      setSuccessMessage("Video uploaded successfully.");
+    } catch (error) {
+      console.error("Gallery video upload error:", error);
+      setActionError(error.message || "Unable to upload gallery video.");
+    } finally {
+      setSaving(false);
+      e.target.value = "";
+    }
+  };
+
   const handleCreateGalleryCategory = async (e) => {
     e.preventDefault();
 
@@ -620,35 +710,67 @@ const CMDashboard = () => {
     }
   };
 
+  const handleDeleteVideo = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this video?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeletingId(id);
+      clearMessages();
+
+      await cmApi.deleteGalleryVideo(id);
+
+      setGalleryVideos((previous) =>
+        previous.filter((item) => item.id !== id)
+      );
+
+      setSuccessMessage("Gallery video deleted successfully.");
+    } catch (error) {
+      console.error("Gallery video delete error:", error);
+      setActionError(error.message || "Unable to delete gallery video.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   // ==========================================
   // FILTER GALLERY
   // ==========================================
 
   const filteredGallery = useMemo(() => {
-    const posters = gallery.filter((image) =>
-      isPostersCategory({
-        name: image.category,
-        slug: image.categorySlug,
-      })
-    );
-
     if (activeSection === "posters") {
-      return posters;
-    }
-
-    const galleryImages = gallery.filter(
-      (image) =>
-        !isPostersCategory({
+      return gallery.filter((image) =>
+        isPostersCategory({
           name: image.category,
           slug: image.categorySlug,
         })
-    );
-    if (galleryFilter === "All") return galleryImages;
+      );
+    }
 
-    return galleryImages.filter(
-      (image) => image.category === galleryFilter
+    const mediaItems =
+      galleryMediaType === "video" ? galleryVideos : gallery;
+    const galleryItems = mediaItems.filter(
+      (item) =>
+        !isPostersCategory({
+          name: item.category,
+          slug: item.categorySlug,
+        })
     );
-  }, [activeSection, gallery, galleryFilter]);
+    if (galleryFilter === "All") return galleryItems;
+
+    return galleryItems.filter(
+      (item) => item.category === galleryFilter
+    );
+  }, [
+    activeSection,
+    gallery,
+    galleryFilter,
+    galleryMediaType,
+    galleryVideos,
+  ]);
 
   // ==========================================
   // SIDEBAR SECTIONS
@@ -947,8 +1069,8 @@ const CMDashboard = () => {
                     section: "achievements",
                   },
                   {
-                    title: "Gallery Images",
-                    count: `${gallery.length} Uploaded`,
+                    title: "Gallery Media",
+                    count: `${gallery.length + galleryVideos.length} Uploaded`,
                     icon: Images,
                     section: "gallery",
                   },
@@ -1381,9 +1503,36 @@ const CMDashboard = () => {
                   <p className="text-sm text-slate-500 mt-1">
                     {activeSection === "posters"
                       ? "Upload posters to display in the public website's poster strip."
-                      : "Upload college photos with individual descriptions."}
+                      : galleryMediaType === "video"
+                        ? "Upload category-specific videos for the public gallery collage."
+                        : "Upload college photos with individual descriptions."}
                   </p>
                 </div>
+
+                {activeSection === "gallery" && (
+                  <div className="mb-5 inline-flex rounded-xl bg-slate-100 p-1">
+                    {[
+                      { value: "image", label: "Photos" },
+                      { value: "video", label: "Videos" },
+                    ].map((type) => (
+                      <button
+                        key={type.value}
+                        type="button"
+                        onClick={() => {
+                          setGalleryMediaType(type.value);
+                          setGalleryFilter("All");
+                        }}
+                        className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                          galleryMediaType === type.value
+                            ? "bg-white text-[#2D59B2] shadow-sm"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {type.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
@@ -1405,7 +1554,9 @@ const CMDashboard = () => {
                     ) : (
                       <>
                         <label className="block text-sm font-semibold mb-2">
-                          Select Gallery Category
+                          {galleryMediaType === "video"
+                            ? "Select Video Category"
+                            : "Select Gallery Category"}
                         </label>
 
                         <select
@@ -1425,12 +1576,12 @@ const CMDashboard = () => {
                                 !isPostersCategory(category)
                             )
                             .map((category) => (
-                            <option
-                              key={category.id}
-                              value={category.id}
-                            >
-                              {category.name}
-                            </option>
+                              <option
+                                key={category.id}
+                                value={category.id}
+                              >
+                                {category.name}
+                              </option>
                             ))}
                         </select>
 
@@ -1484,7 +1635,7 @@ const CMDashboard = () => {
 
                   <div>
                     <label className="block text-sm font-semibold mb-2">
-                      Short Image Description
+                      Short Description
                     </label>
 
                     <input
@@ -1525,15 +1676,30 @@ const CMDashboard = () => {
                       ? "Uploading..."
                       : activeSection === "posters"
                         ? "Select & Upload Posters"
-                        : "Select & Upload Images"}
+                        : galleryMediaType === "video"
+                          ? "Select & Upload Video"
+                          : "Select & Upload Images"}
 
                     <input
                       type="file"
-                      accept="image/*"
-                      multiple
+                      accept={
+                        activeSection === "posters" ||
+                        galleryMediaType === "image"
+                          ? "image/*"
+                          : "video/mp4,video/x-m4v,video/quicktime,video/webm,video/ogg,.ogv"
+                      }
+                      multiple={
+                        activeSection === "posters" ||
+                        galleryMediaType === "image"
+                      }
                       disabled={saving || !galleryCategory}
                       className="hidden"
-                      onChange={handleGalleryUpload}
+                      onChange={
+                        activeSection !== "posters" &&
+                        galleryMediaType === "video"
+                          ? handleGalleryVideoUpload
+                          : handleGalleryUpload
+                      }
                     />
                   </label>
                 </div>
@@ -1545,9 +1711,10 @@ const CMDashboard = () => {
                   />
 
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Select a category, enter one description and choose one
-                    or more images. The description will be applied to every
-                    selected image and appear on the public college website.
+                    {activeSection === "gallery" &&
+                    galleryMediaType === "video"
+                      ? "Select a category, add a description and choose one video. It will appear in the featured collage video for that category."
+                      : "Select a category, enter one description and choose one or more images. The description will be applied to every selected image and appear on the public college website."}
                   </p>
                 </div>
               </div>
@@ -1560,11 +1727,17 @@ const CMDashboard = () => {
                     <h3 className="font-bold text-slate-800">
                       {activeSection === "posters"
                         ? "Uploaded Posters"
-                        : "Uploaded Images"}
+                        : galleryMediaType === "video"
+                          ? "Uploaded Videos"
+                          : "Uploaded Images"}
                     </h3>
 
                     <p className="text-xs text-slate-500 mt-1">
-                      {filteredGallery.length} saved images
+                      {filteredGallery.length} saved{" "}
+                      {galleryMediaType === "video" &&
+                      activeSection !== "posters"
+                        ? "videos"
+                        : "images"}
                     </p>
                   </div>
 
@@ -1606,13 +1779,18 @@ const CMDashboard = () => {
                     />
 
                     <h3 className="font-bold text-slate-700 mt-4">
-                      No images in this category
+                      {galleryMediaType === "video" &&
+                      activeSection !== "posters"
+                        ? "No videos in this category"
+                        : "No images in this category"}
                     </h3>
 
                     <p className="text-sm text-slate-500 mt-2">
                       {activeSection === "posters"
                         ? "Upload posters to populate the public poster strip."
-                        : "Upload images to start building your gallery."}
+                        : galleryMediaType === "video"
+                          ? "Upload videos to feature campus moments in the collage."
+                          : "Upload images to start building your gallery."}
                     </p>
                   </div>
                 ) : (
@@ -1621,16 +1799,39 @@ const CMDashboard = () => {
                     {filteredGallery.map((image) => (
                       <div
                         key={image.id}
-                        className="relative group rounded-xl overflow-hidden bg-slate-100 aspect-square"
+                        className={`relative group rounded-xl overflow-hidden bg-slate-100 ${
+                          galleryMediaType === "video" &&
+                          activeSection !== "posters"
+                            ? "aspect-video"
+                            : "aspect-square"
+                        }`}
                       >
-                        <img
-                          src={image.preview}
-                          alt={image.description || image.title}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
+                        {galleryMediaType === "video" &&
+                        activeSection !== "posters" ? (
+                          <video
+                            src={image.videoUrl}
+                            poster={image.poster || undefined}
+                            controls
+                            preload="metadata"
+                            className="w-full h-full object-contain bg-black"
+                          />
+                        ) : (
+                          <img
+                            src={image.preview}
+                            alt={image.description || image.title}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                          />
+                        )}
 
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                        <div
+                          className={`absolute inset-0 flex flex-col justify-end p-3 pointer-events-none ${
+                            galleryMediaType === "video" &&
+                            activeSection !== "posters"
+                              ? "bg-gradient-to-t from-black/80 via-transparent to-transparent"
+                              : "bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                          }`}
+                        >
 
                           <p className="text-white/75 text-[10px] font-bold uppercase tracking-wider">
                             {image.category}
@@ -1642,11 +1843,19 @@ const CMDashboard = () => {
 
                           <button
                             onClick={() =>
-                              handleDeleteImage(image.id)
+                              galleryMediaType === "video" &&
+                              activeSection !== "posters"
+                                ? handleDeleteVideo(image.id)
+                                : handleDeleteImage(image.id)
                             }
                             disabled={deletingId === image.id}
-                            className="absolute top-2 right-2 bg-white text-red-600 p-2 rounded-lg shadow disabled:opacity-50"
-                            aria-label="Delete image"
+                            className="pointer-events-auto absolute top-2 right-2 bg-white text-red-600 p-2 rounded-lg shadow disabled:opacity-50"
+                            aria-label={
+                              galleryMediaType === "video" &&
+                              activeSection !== "posters"
+                                ? "Delete video"
+                                : "Delete image"
+                            }
                           >
                             {deletingId === image.id ? (
                               <Loader2

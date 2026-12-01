@@ -13,6 +13,8 @@ from .views import (
     cm_gallery_categories,
     cm_gallery,
     cm_delete_gallery_image,
+    cm_gallery_videos,
+    cm_delete_gallery_video,
 )
 
 urlpatterns = [
@@ -57,5 +59,11 @@ urlpatterns = [
         "cm/gallery/<int:image_id>/",
         cm_delete_gallery_image,
         name="cm-delete-gallery-image",
+    ),
+    path("cm/gallery/videos/", cm_gallery_videos, name="cm-gallery-videos"),
+    path(
+        "cm/gallery/videos/<int:video_id>/",
+        cm_delete_gallery_video,
+        name="cm-delete-gallery-video",
     ),
 ]

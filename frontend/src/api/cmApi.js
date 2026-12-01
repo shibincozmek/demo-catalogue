@@ -71,6 +71,20 @@ export const cmApi = {
       method: "DELETE",
     }),
 
+  getGalleryVideos: () =>
+    apiRequest("/cm/gallery/videos/"),
+
+  uploadGalleryVideo: (formData) =>
+    apiRequest("/cm/gallery/videos/", {
+      method: "POST",
+      body: formData,
+    }),
+
+  deleteGalleryVideo: (id) =>
+    apiRequest(`/cm/gallery/videos/${id}/`, {
+      method: "DELETE",
+    }),
+
   logout: () => {
     localStorage.removeItem("cm_token");
   },

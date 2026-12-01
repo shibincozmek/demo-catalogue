@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
-from .models import College, CollegeManager, GalleryCategory
+from .models import College, CollegeManager, GalleryCategory, CollegeVideo
 
 
 class CollegeAdminTests(TestCase):
@@ -219,6 +219,104 @@ class GalleryCategoryApiTests(TestCase):
             {item["category"] for item in gallery_items},
             {category.id},
         )
+
+
+class CollegeVideoApiTests(TestCase):
+    client_class = APIClient
+
+    def setUp(self):
+        user_model = get_user_model()
+        self.college = College.objects.create(name="Video College")
+        user = user_model.objects.create_user(
+            username="video-manager",
+            password="password",
+        )
+        CollegeManager.objects.create(user=user, college=self.college)
+        token = Token.objects.create(user=user)
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Token {token.key}"
+        )
+        self.category = GalleryCategory.objects.create(
+            college=self.college,
+            name="Events",
+            slug="events",
+        )
+
+    def test_video_upload_is_categorized_and_returned_publicly(self):
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.post(
+                    "/api/cm/gallery/videos/",
+                    {
+                        "video": SimpleUploadedFile(
+                            "campus-event.mp4",
+                            b"video content",
+                            content_type="video/mp4",
+                        ),
+                        "category": str(self.category.id),
+                        "title": "Campus event",
+                        "description": "Annual celebration",
+                    },
+                )
+
+                self.assertEqual(response.status_code, 201)
+                saved_video = response.json()["video"]
+                self.assertEqual(saved_video["category"], self.category.id)
+                self.assertEqual(saved_video["category_slug"], "events")
+                self.assertTrue(saved_video["video_url"].endswith("campus-event.mp4"))
+                self.assertTrue(
+                    CollegeVideo.objects.filter(
+                        college=self.college,
+                        category=self.category,
+                    ).exists()
+                )
+
+                public_response = self.client.get(
+                    f"/api/public/colleges/{self.college.slug}/"
+                )
+
+        self.assertEqual(public_response.status_code, 200)
+        public_videos = public_response.json()["videos"]
+        self.assertEqual(len(public_videos), 1)
+        self.assertEqual(public_videos[0]["title"], "Campus event")
+
+    def test_video_upload_rejects_posters_category(self):
+        posters = GalleryCategory.objects.create(
+            college=self.college,
+            name="Posters",
+            slug="posters",
+        )
+
+        response = self.client.post(
+            "/api/cm/gallery/videos/",
+            {
+                "video": SimpleUploadedFile(
+                    "poster-video.mp4",
+                    b"video content",
+                    content_type="video/mp4",
+                ),
+                "category": str(posters.id),
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(CollegeVideo.objects.exists())
+
+    def test_video_upload_rejects_non_video_files(self):
+        response = self.client.post(
+            "/api/cm/gallery/videos/",
+            {
+                "video": SimpleUploadedFile(
+                    "notes.txt",
+                    b"not a video",
+                    content_type="text/plain",
+                ),
+                "category": str(self.category.id),
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(CollegeVideo.objects.exists())
 
 
 class CollegeFooterApiTests(TestCase):

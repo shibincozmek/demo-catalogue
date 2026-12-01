@@ -10,7 +10,13 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.DeleteModel(
-            name='CollegeVideo',
+        # Preserve the historical state transition without dropping video files.
+        migrations.SeparateDatabaseAndState(
+            database_operations=[],
+            state_operations=[
+                migrations.DeleteModel(
+                    name='CollegeVideo',
+                ),
+            ],
         ),
     ]

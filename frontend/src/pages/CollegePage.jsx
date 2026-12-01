@@ -249,6 +249,7 @@ const normalizeVideoItem = (item, index = 0) => {
   const title = String(item.title || item.name || item.video_title || "").trim();
   const videoUrl =
     item.video_url ||
+    item.videoUrl ||
     item.video ||
     item.file ||
     item.media_url ||
@@ -271,6 +272,13 @@ const normalizeVideoItem = (item, index = 0) => {
     poster,
     description: String(item.description || item.summary || "").trim(),
     duration: item.duration || "",
+    categoryId: getGalleryCategoryId(item),
+    category:
+      getGalleryCategoryName(item) ||
+      String(item.category || "").trim(),
+    categorySlug:
+      getGalleryCategorySlug(item) ||
+      normalizeText(getGalleryCategoryName(item)),
   };
 };
 
@@ -320,11 +328,12 @@ const mergeCollegeData = (demoData, realData, categoryMap, categories) => {
     ...(realData || {}),
   };
 
-  ["achievements", "courses", "gallery"].forEach((key) => {
+  ["achievements", "courses", "gallery", "videos"].forEach((key) => {
     if (!Array.isArray(realData?.[key])) {
       merged[key] = demoData?.[key] || [];
     }
   });
+  merged.gallery_categories = categories;
 
   // Use the real API gallery, including an empty array.
   if (Array.isArray(realData?.gallery)) {
@@ -1013,6 +1022,12 @@ export default function CollegePage() {
   const [college, setCollege] = useState(demoData || null);
 
   const [loading, setLoading] = useState(true);
+  const [selectedGalleryCategory, setSelectedGalleryCategory] =
+    useState("all");
+
+  useEffect(() => {
+    setSelectedGalleryCategory("all");
+  }, [slug]);
 
   /* --------------------------------------------------------------
      LOAD COLLEGE API
@@ -1101,6 +1116,61 @@ export default function CollegePage() {
   const events = useMemo(() => getEventList(college), [college]);
 
   const videos = useMemo(() => getVideoList(college), [college]);
+
+  const galleryCategories = useMemo(() => {
+    const apiCategories = getList(college?.gallery_categories)
+      .map(normalizeCategory)
+      .filter(
+        (category) => category && category.slug !== "posters"
+      );
+
+    if (apiCategories.length > 0) {
+      return apiCategories;
+    }
+
+    const mediaCategories = [...gallery, ...videos]
+      .map((item) => ({
+        name: item.category || "",
+        slug:
+          item.categorySlug ||
+          normalizeText(item.category || ""),
+      }))
+      .filter((category) => category.name && category.slug !== "posters");
+
+    return Array.from(
+      new Map(
+        mediaCategories.map((category) => [
+          category.slug,
+          category,
+        ])
+      ).values()
+    );
+  }, [college, gallery, videos]);
+
+  const filteredCollageImages = useMemo(
+    () =>
+      gallery.filter((item) => {
+        const categorySlug =
+          item.categorySlug || normalizeText(item.category || "");
+        return (
+          categorySlug !== "posters" &&
+          (selectedGalleryCategory === "all" ||
+            categorySlug === selectedGalleryCategory)
+        );
+      }),
+    [gallery, selectedGalleryCategory]
+  );
+
+  const filteredCollageVideos = useMemo(
+    () =>
+      videos.filter(
+        (video) =>
+          video.categorySlug !== "posters" &&
+          (selectedGalleryCategory === "all" ||
+            video.categorySlug === selectedGalleryCategory)
+      ),
+    [videos, selectedGalleryCategory]
+  );
 
   const upcomingEvents = useMemo(
     () => events.filter((event) => !isPastEvent(event)),
@@ -1314,11 +1384,44 @@ export default function CollegePage() {
         className="scroll-mt-20 bg-white py-10 sm:py-14 lg:py-16"
       >
         <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-5 lg:px-6">
+          <div
+            className="mb-5 flex flex-wrap items-center gap-2"
+            aria-label="Filter gallery by category"
+          >
+            <span className="mr-1 text-sm font-semibold text-slate-600">
+              Category
+            </span>
+            {[
+              { slug: "all", name: "All" },
+              ...galleryCategories,
+            ].map((category) => (
+              <button
+                key={category.slug}
+                type="button"
+                aria-pressed={selectedGalleryCategory === category.slug}
+                onClick={() =>
+                  setSelectedGalleryCategory(category.slug)
+                }
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  selectedGalleryCategory === category.slug
+                    ? "bg-[#0f766e] text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {category.name}
+              </button>
+            ))}
+          </div>
+
           <EventCollage
-            images={gallery
-              .filter((item) => item.categorySlug !== "posters")
-              .map((item) => item?.image)
-              .filter(Boolean)}
+            images={filteredCollageImages
+              .filter((item) => item.image)
+              .map((item) => ({
+                src: item.image,
+                title: item.description || item.title,
+                category: item.category,
+              }))}
+            videos={filteredCollageVideos}
           />
         </div>
       </section>
