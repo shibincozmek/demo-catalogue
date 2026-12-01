@@ -1114,7 +1114,7 @@ export default function CollegePage() {
           <div className="absolute inset-0 -z-20 bg-gradient-to-br from-slate-900 via-slate-950 to-black" />
         )}
 
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(2,6,23,0.86)_0%,rgba(2,6,23,0.58)_58%,rgba(2,6,23,0.36)_100%)]" />
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(2,6,23,0.72)_0%,rgba(2,6,23,0.42)_58%,rgba(2,6,23,0.24)_100%)]" />
 
         <div className="absolute inset-0 flex items-center justify-center px-5 text-center sm:px-8">
           <div className="w-full max-w-5xl">
