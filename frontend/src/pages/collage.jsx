@@ -26,7 +26,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
  * `interval` (ms) is how long a photo stays before sliding to the next one.
  */
 
-const GAP = 6;
+const GAP = 8;
 const K = 3; // photos per tile (a copy of the first is added so the loop is seamless)
 const EMPTY = [];
 
@@ -163,7 +163,7 @@ export default function EventCollage({ events = EMPTY, images = EMPTY, interval 
           {/* Fixed mosaic: tiles stand still, photos slide right to left inside them */}
           <div
             aria-hidden="true"
-            className="grid h-[220px] min-w-0 flex-1 md:h-[400px]"
+            className="grid h-[280px] min-w-0 flex-1 sm:h-[380px] md:h-[520px] lg:h-[640px]"
             style={{
               gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
               gridTemplateRows: "repeat(12, minmax(0, 1fr))",
@@ -210,7 +210,7 @@ export default function EventCollage({ events = EMPTY, images = EMPTY, interval 
           </div>
 
           {/* Featured event: the new photo slides in from the right */}
-          <figure className="relative m-0 h-[360px] w-full shrink-0 overflow-hidden rounded-xl bg-slate-200 md:h-[400px] md:w-[34%]">
+          <figure className="relative m-0 h-[440px] w-full shrink-0 overflow-hidden rounded-xl bg-slate-200 md:h-[520px] md:w-[36%] lg:h-[640px]">
             {s.prev !== null && (
               <Media key={`p-${s.prev}`} it={items[s.prev]} idx={s.prev} className="ec-out" />
             )}
@@ -223,7 +223,7 @@ export default function EventCollage({ events = EMPTY, images = EMPTY, interval 
             />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
 
-            <div className="absolute right-3 top-3 flex gap-2">
+            <div className="absolute right-4 top-4 flex gap-2">
               {[
                 { d: -1, label: "Previous event", Icon: ChevronLeft },
                 { d: 1, label: "Next event", Icon: ChevronRight },
@@ -233,9 +233,9 @@ export default function EventCollage({ events = EMPTY, images = EMPTY, interval 
                   type="button"
                   aria-label={label}
                   onClick={() => go(d)}
-                  className="grid h-7 w-7 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-black/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                  className="grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-black/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
                 >
-                  <Icon size={14} strokeWidth={2.5} aria-hidden="true" />
+                  <Icon size={18} strokeWidth={2.5} aria-hidden="true" />
                 </button>
               ))}
             </div>
@@ -243,12 +243,12 @@ export default function EventCollage({ events = EMPTY, images = EMPTY, interval 
             <figcaption
               key={s.cur}
               aria-live="polite"
-              className={`absolute inset-x-0 bottom-0 p-4 text-white ${s.prev !== null ? "ec-rise" : ""}`}
+              className={`absolute inset-x-0 bottom-0 p-5 text-white md:p-6 ${s.prev !== null ? "ec-rise" : ""}`}
             >
               {cur.title && (
-                <h3 className="font-serif text-xl font-bold leading-tight">{cur.title}</h3>
+                <h3 className="font-serif text-2xl font-bold leading-tight lg:text-3xl">{cur.title}</h3>
               )}
-              {meta && <p className="mt-1 text-[11px] text-white/70">{meta}</p>}
+              {meta && <p className="mt-1.5 text-xs text-white/75 lg:text-sm">{meta}</p>}
             </figcaption>
           </figure>
         </div>
