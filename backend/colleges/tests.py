@@ -92,7 +92,7 @@ class GalleryCategoryApiTests(TestCase):
         )
         first_response = self.client.get("/api/cm/gallery/categories/")
 
-        expected_names = {"Sports", "Events", "Campus", "Arts"}
+        expected_names = {"Sports", "Events", "Campus", "Arts", "Posters"}
         self.assertEqual(first_response.status_code, 200)
         self.assertEqual(
             {category["name"] for category in first_response.json()},

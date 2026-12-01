@@ -43,6 +43,7 @@ ALLOWED_GALLERY_CATEGORIES = [
     "Events",
     "Campus",
     "Arts",
+    "Posters",
 ]
 
 

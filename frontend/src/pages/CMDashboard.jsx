@@ -161,6 +161,7 @@ const CMDashboard = () => {
               id: item.id,
               title: item.title || "Gallery Image",
               category: item.category_name || "Campus",
+              categorySlug: item.category_slug || "",
               categoryId: item.category,
               preview: item.image,
               description: item.description || "",
@@ -502,6 +503,10 @@ const CMDashboard = () => {
             savedImage.category_name ||
             selectedCategory?.name ||
             "Campus",
+          categorySlug:
+            savedImage.category_slug ||
+            selectedCategory?.slug ||
+            "",
           categoryId: savedImage.category,
           preview: savedImage.image,
           description: savedImage.description || "",
@@ -608,12 +613,20 @@ const CMDashboard = () => {
   // ==========================================
 
   const filteredGallery = useMemo(() => {
+    if (activeSection === "posters") {
+      return gallery.filter(
+        (image) =>
+          image.categorySlug === "posters" ||
+          image.category.toLowerCase() === "posters"
+      );
+    }
+
     if (galleryFilter === "All") return gallery;
 
     return gallery.filter(
       (image) => image.category === galleryFilter
     );
-  }, [gallery, galleryFilter]);
+  }, [activeSection, gallery, galleryFilter]);
 
   // ==========================================
   // SIDEBAR SECTIONS
@@ -641,6 +654,11 @@ const CMDashboard = () => {
       icon: Images,
     },
     {
+      id: "posters",
+      label: "Posters",
+      icon: ImagePlus,
+    },
+    {
       id: "footer",
       label: "Footer Management",
       icon: Globe,
@@ -652,6 +670,7 @@ const CMDashboard = () => {
     about: "About Your College",
     achievements: "College Achievements",
     gallery: "College Gallery",
+    posters: "Poster Management",
     footer: "Footer Management",
   };
 
@@ -765,6 +784,19 @@ const CMDashboard = () => {
                   key={section.id}
                   onClick={() => {
                     clearMessages();
+                    if (section.id === "posters") {
+                      const postersCategory = galleryCategories.find(
+                        (category) =>
+                          category.slug === "posters" ||
+                          category.name.toLowerCase() === "posters"
+                      );
+                      setGalleryCategory(
+                        postersCategory ? String(postersCategory.id) : ""
+                      );
+                      setGalleryFilter("Posters");
+                    } else if (section.id === "gallery") {
+                      setGalleryFilter("All");
+                    }
                     setActiveSection(section.id);
                   }}
                   className={`flex shrink-0 items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${
@@ -1288,93 +1320,115 @@ const CMDashboard = () => {
               GALLERY
           ===================================== */}
 
-          {activeSection === "gallery" && (
+          {(activeSection === "gallery" || activeSection === "posters") && (
             <div className="space-y-6">
 
               <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7">
 
                 <div className="mb-6">
                   <h2 className="font-bold text-lg text-slate-800">
-                    College Gallery
+                    {activeSection === "posters"
+                      ? "College Posters"
+                      : "College Gallery"}
                   </h2>
 
                   <p className="text-sm text-slate-500 mt-1">
-                    Upload college photos with individual descriptions.
+                    {activeSection === "posters"
+                      ? "Upload posters to display in the public website's poster strip."
+                      : "Upload college photos with individual descriptions."}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
                   <div>
-                    <label className="block text-sm font-semibold mb-2">
-                      Select Gallery Category
-                    </label>
-
-                    <select
-                      value={galleryCategory}
-                      onChange={(e) =>
-                        setGalleryCategory(e.target.value)
-                      }
-                      className="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-white outline-none focus:border-[#2D59B2]"
-                    >
-                      <option value="">
-                        Select Category
-                      </option>
-
-                      {galleryCategories.map((category) => (
-                        <option
-                          key={category.id}
-                          value={category.id}
-                        >
-                          {category.name}
-                        </option>
-                      ))}
-                    </select>
-
-                    {galleryCategories.length === 0 && (
-                      <p className="text-xs text-red-500 mt-2">
-                        No gallery categories are available.
-                      </p>
-                    )}
-
-                    <form
-                      onSubmit={handleCreateGalleryCategory}
-                      className="mt-4 flex flex-col sm:flex-row gap-2"
-                    >
-                      <input
-                        type="text"
-                        value={newGalleryCategory}
-                        onChange={(e) =>
-                          setNewGalleryCategory(e.target.value)
-                        }
-                        maxLength={100}
-                        placeholder="Add a custom category"
-                        aria-label="New gallery category name"
-                        className="min-w-0 flex-1 border border-slate-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#2D59B2]"
-                      />
-
-                      <button
-                        type="submit"
-                        disabled={
-                          creatingGalleryCategory ||
-                          !newGalleryCategory.trim()
-                        }
-                        className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50"
-                      >
-                        {creatingGalleryCategory ? (
-                          <Loader2 size={16} className="animate-spin" />
-                        ) : (
-                          <Plus size={16} />
+                    {activeSection === "posters" ? (
+                      <>
+                        <label className="block text-sm font-semibold mb-2">
+                          Poster Category
+                        </label>
+                        <div className="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-slate-50 text-slate-700">
+                          Posters
+                        </div>
+                        {!galleryCategory && (
+                          <p className="text-xs text-red-500 mt-2">
+                            Poster uploads are unavailable because the Posters category could not be loaded.
+                          </p>
                         )}
-                        {creatingGalleryCategory
-                          ? "Adding..."
-                          : "Add Category"}
-                      </button>
-                    </form>
+                      </>
+                    ) : (
+                      <>
+                        <label className="block text-sm font-semibold mb-2">
+                          Select Gallery Category
+                        </label>
 
-                    <p className="text-xs text-slate-400 mt-2">
-                      Custom categories appear only on this college's website.
-                    </p>
+                        <select
+                          value={galleryCategory}
+                          onChange={(e) =>
+                            setGalleryCategory(e.target.value)
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-white outline-none focus:border-[#2D59B2]"
+                        >
+                          <option value="">
+                            Select Category
+                          </option>
+
+                          {galleryCategories.map((category) => (
+                            <option
+                              key={category.id}
+                              value={category.id}
+                            >
+                              {category.name}
+                            </option>
+                          ))}
+                        </select>
+
+                        {galleryCategories.length === 0 && (
+                          <p className="text-xs text-red-500 mt-2">
+                            No gallery categories are available.
+                          </p>
+                        )}
+
+                        <form
+                          onSubmit={handleCreateGalleryCategory}
+                          className="mt-4 flex flex-col sm:flex-row gap-2"
+                        >
+                          <input
+                            type="text"
+                            value={newGalleryCategory}
+                            onChange={(e) =>
+                              setNewGalleryCategory(e.target.value)
+                            }
+                            maxLength={100}
+                            placeholder="Add a custom category"
+                            aria-label="New gallery category name"
+                            className="min-w-0 flex-1 border border-slate-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#2D59B2]"
+                          />
+
+                          <button
+                            type="submit"
+                            disabled={
+                              creatingGalleryCategory ||
+                              !newGalleryCategory.trim()
+                            }
+                            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50"
+                          >
+                            {creatingGalleryCategory ? (
+                              <Loader2 size={16} className="animate-spin" />
+                            ) : (
+                              <Plus size={16} />
+                            )}
+                            {creatingGalleryCategory
+                              ? "Adding..."
+                              : "Add Category"}
+                          </button>
+                        </form>
+
+                        <p className="text-xs text-slate-400 mt-2">
+                          Custom categories appear only on this college's website.
+                        </p>
+                      </>
+                    )}
                   </div>
 
                   <div>
@@ -1418,7 +1472,9 @@ const CMDashboard = () => {
 
                     {saving
                       ? "Uploading..."
-                      : "Select & Upload Images"}
+                      : activeSection === "posters"
+                        ? "Select & Upload Posters"
+                        : "Select & Upload Images"}
 
                     <input
                       type="file"
@@ -1451,7 +1507,9 @@ const CMDashboard = () => {
 
                   <div>
                     <h3 className="font-bold text-slate-800">
-                      Uploaded Images
+                      {activeSection === "posters"
+                        ? "Uploaded Posters"
+                        : "Uploaded Images"}
                     </h3>
 
                     <p className="text-xs text-slate-500 mt-1">
@@ -1460,12 +1518,15 @@ const CMDashboard = () => {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    {[
-                      "All",
-                      ...galleryCategories.map(
-                        (category) => category.name
-                      ),
-                    ].map((category) => (
+                    {(activeSection === "posters"
+                      ? ["Posters"]
+                      : [
+                          "All",
+                          ...galleryCategories.map(
+                            (category) => category.name
+                          ),
+                        ]
+                    ).map((category) => (
                       <button
                         key={category}
                         onClick={() =>
@@ -1495,7 +1556,9 @@ const CMDashboard = () => {
                     </h3>
 
                     <p className="text-sm text-slate-500 mt-2">
-                      Upload images to start building your gallery.
+                      {activeSection === "posters"
+                        ? "Upload posters to populate the public poster strip."
+                        : "Upload images to start building your gallery."}
                     </p>
                   </div>
                 ) : (

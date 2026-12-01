@@ -36,6 +36,7 @@ const VIDEO_AUTOPLAY = true;
 
 const FONT_CSS = `
   @import url("https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&display=swap");
+  @import url("https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap");
 
   .font-display {
     font-family: "Anton", Impact, "Arial Narrow", sans-serif;
@@ -44,6 +45,10 @@ const FONT_CSS = `
 
   .font-brush {
     font-family: "Permanent Marker", "Segoe Print", cursive;
+  }
+
+  .font-status {
+    font-family: "Google Sans", Arial, sans-serif;
   }
 `;
 
@@ -1183,7 +1188,7 @@ export default function CollegePage() {
     { id: "gallery", label: "Gallery" },
   ].filter(Boolean);
 
-  const heroTitle = "This is my college";
+  const heroTitle = "This is my";
   const heroDescription =
     college.heroDescription ||
     "Dance, music, sports and friendships. See real campus life before you choose.";
@@ -1193,7 +1198,6 @@ export default function CollegePage() {
   ---------------------------------------------------------------- */
 
   const year = new Date().getFullYear();
-  const footerImage = gallery[1]?.image || gallery[0]?.image || college.hero_background_image || "";
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
@@ -1234,8 +1238,8 @@ export default function CollegePage() {
             )}
 
             <h1 className="font-display text-[3.25rem] font-black uppercase leading-[0.88] tracking-tight text-white sm:text-7xl lg:text-8xl xl:text-9xl">
-              {heroTitle}
-              <span className="text-[#f6b943]">.</span>
+              {heroTitle}{" "}
+              <span className="text-[#f6b943]">college</span>
             </h1>
 
             <p className="mx-auto mt-7 max-w-md text-sm font-medium leading-7 text-white/85 sm:text-base">
@@ -1245,7 +1249,7 @@ export default function CollegePage() {
         </div>
 
         <div className="absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-7xl flex-wrap items-end justify-between gap-5 px-5 pb-8 sm:px-8 sm:pb-10">
-          <p className="text-base font-black uppercase leading-tight text-white/75 drop-shadow-md sm:text-xl">
+          <p className="text-base font-black uppercase leading-tight text-white/75 opacity-50 drop-shadow-md sm:text-xl">
             This is <span className="text-[#f6b943]/80">your college</span>.
           </p>
 
@@ -1264,16 +1268,38 @@ export default function CollegePage() {
         </div>
       </section>
 
-      <section id="about" className="scroll-mt-28 bg-white px-5 py-10 sm:px-8 sm:py-14">
-        <div className="mx-auto max-w-7xl">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0f766e] sm:text-xs">
-            About the college
-          </p>
-          <p className="mt-2 max-w-3xl whitespace-pre-line text-left text-sm font-medium leading-7 text-slate-700 sm:text-base sm:leading-8">
+      <section
+        id="about"
+        className="scroll-mt-28 bg-[#eaf3f9] px-5 py-8 sm:px-8 sm:py-10"
+      >
+        <div className="mx-auto max-w-7xl text-center">
+          <h2 className="font-serif text-3xl font-bold text-[#2d59b2] sm:text-6xl">
+            About Us
+          </h2>
+          <p className="mx-auto mt-3 max-w-3xl whitespace-pre-line text-center text-sm leading-5 text-slate-600 sm:text-base sm:leading-6">
             {college.about || "College information will be updated soon."}
           </p>
         </div>
       </section>
+
+      {achievements.length > 0 && (
+        <section id="achievements" className="scroll-mt-20 bg-[#0b1c34] py-6 sm:py-8">
+          <div className="mx-auto max-w-7xl px-5 lg:px-8">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-y-6">
+              {achievements.map((item, index) => (
+                <div key={item.id || index} className="min-w-0 px-2 text-center">
+                  <p className="font-status text-3xl font-semibold leading-tight text-white sm:text-4xl">
+                    {item.value}
+                  </p>
+                  <h3 className="font-status mt-2 text-[9px] font-semibold uppercase leading-tight tracking-[0.18em] text-white/60 sm:text-[10px]">
+                    {item.title}
+                  </h3>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ==========================================================
           GALLERY COLLAGE
@@ -1286,6 +1312,7 @@ export default function CollegePage() {
         <div className="max-w-7xl mx-auto px-5 lg:px-8">
           <EventCollage
             images={gallery
+              .filter((item) => item.categorySlug !== "posters")
               .map((item) => item?.image)
               .filter(Boolean)}
           />
@@ -1294,6 +1321,7 @@ export default function CollegePage() {
 
       <PosterStrip
         posters={gallery
+          .filter((item) => item.categorySlug === "posters")
           .map((item) => ({
             src: item?.image,
             alt: item?.description || `${college.name} poster`,
@@ -1301,33 +1329,6 @@ export default function CollegePage() {
           .filter((item) => item.src)}
         college={college.name}
       />
-
-      {/* ==========================================================
-          ACHIEVEMENTS
-      ========================================================== */}
-
-      {achievements.length > 0 && (
-        <section id="achievements" className="scroll-mt-20 bg-teal-50 py-6">
-          <div className="mx-auto max-w-7xl px-5 lg:px-8">
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px overflow-hidden border-y border-teal-100 bg-teal-100">
-              {achievements.map((item, index) => (
-                <div
-                  key={item.id || index}
-                  className="min-w-0 bg-white px-3 py-9 text-center"
-                >
-                  <p className="font-display text-4xl leading-tight text-slate-900 sm:text-5xl">
-                    {item.value}
-                  </p>
-
-                  <h3 className="mt-2 text-[10px] font-bold uppercase leading-tight tracking-[0.2em] text-[#0f766e] sm:text-xs">
-                    {item.title}
-                  </h3>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* ==========================================================
           COURSES
@@ -1407,36 +1408,24 @@ export default function CollegePage() {
 
       <footer
         id="footer"
-        className="relative isolate overflow-hidden border-t border-slate-200 bg-white text-slate-800"
+        className="border-t border-slate-200 bg-white text-slate-800"
       >
-        {footerImage && (
-          <img
-            src={footerImage}
-            alt=""
-            className="absolute inset-0 -z-20 h-full w-full object-cover opacity-[0.4]"
-          />
-        )}
-
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-white/80 via-white/75 to-white/85" />
-
-        <div className="max-w-7xl mx-auto px-5 lg:px-8 py-16 lg:py-20">
-          <div className="grid gap-12 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-10">
+        <div className="max-w-7xl mx-auto px-5 py-9 lg:px-8 lg:py-11">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-10">
             {/* ====================================================
                 LEFT: LOGO, TAGLINE, SOCIAL
             ==================================================== */}
 
             <div className="max-w-xl">
               {college.logo && (
-                <span className="inline-flex rounded-2xl border border-slate-100 bg-white px-4 py-3">
-                  <img
-                    src={college.logo}
-                    alt={`${college.name} logo`}
-                    className="h-14 w-auto max-w-full object-contain object-left sm:h-16"
-                  />
-                </span>
+                <img
+                  src={college.logo}
+                  alt={`${college.name} logo`}
+                  className="h-14 w-auto max-w-full object-contain object-left sm:h-16"
+                />
               )}
 
-              <p className="mt-6 font-serif text-3xl italic text-slate-600 sm:text-4xl">
+              <p className="mt-4 font-serif text-3xl italic text-slate-600 sm:text-4xl">
                 Shape your future at
               </p>
 
@@ -1445,7 +1434,7 @@ export default function CollegePage() {
               </p>
 
               {hasSocialLinks && (
-                <div className="mt-8 flex flex-wrap items-center gap-3">
+                <div className="mt-6 flex flex-wrap items-center gap-3">
                   <SocialLink href={footer.facebook} label="Facebook">
                     <FacebookIcon />
                   </SocialLink>
@@ -1473,13 +1462,13 @@ export default function CollegePage() {
                 RIGHT: FIND US + EXPLORE
             ==================================================== */}
 
-            <div className="grid gap-10 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-14">
+            <div className="grid gap-8 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-14">
               <div>
                 <h3 className="font-display uppercase text-2xl text-[#0f766e]">
                   Find us
                 </h3>
 
-                <div className="mt-7 space-y-6">
+                <div className="mt-5 space-y-4">
                   {/* ADDRESS */}
 
                   {footer.address && (
@@ -1574,7 +1563,7 @@ export default function CollegePage() {
                   Explore
                 </h3>
 
-                <div className="mt-7 flex flex-col items-start gap-3.5">
+                <div className="mt-5 flex flex-col items-start gap-2.5">
                   {navLinks.map((link) => (
                     <a
                       key={link.id}
@@ -1593,7 +1582,7 @@ export default function CollegePage() {
               COPYRIGHT
           ====================================================== */}
 
-          <div className="mt-14 flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-8 flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-slate-500">
               © {year} {college.name}. All rights reserved.
             </p>
