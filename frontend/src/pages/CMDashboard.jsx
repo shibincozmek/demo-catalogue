@@ -46,6 +46,10 @@ const emptyFooter = {
   linkedin_url: "",
 };
 
+const isPostersCategory = (category) =>
+  category?.slug?.toLowerCase() === "posters" ||
+  category?.name?.trim().toLowerCase() === "posters";
+
 const CMDashboard = () => {
   const navigate = useNavigate();
 
@@ -153,8 +157,13 @@ const CMDashboard = () => {
 
         setGalleryCategories(categories);
 
-        if (categories.length > 0) {
-          setGalleryCategory(String(categories[0].id));
+        const firstGalleryCategory = categories.find(
+          (category) => !isPostersCategory(category)
+        );
+        if (firstGalleryCategory) {
+          setGalleryCategory(String(firstGalleryCategory.id));
+        } else {
+          setGalleryCategory("");
         }
 
         setGallery(
@@ -616,17 +625,27 @@ const CMDashboard = () => {
   // ==========================================
 
   const filteredGallery = useMemo(() => {
+    const posters = gallery.filter((image) =>
+      isPostersCategory({
+        name: image.category,
+        slug: image.categorySlug,
+      })
+    );
+
     if (activeSection === "posters") {
-      return gallery.filter(
-        (image) =>
-          image.categorySlug === "posters" ||
-          image.category.toLowerCase() === "posters"
-      );
+      return posters;
     }
 
-    if (galleryFilter === "All") return gallery;
+    const galleryImages = gallery.filter(
+      (image) =>
+        !isPostersCategory({
+          name: image.category,
+          slug: image.categorySlug,
+        })
+    );
+    if (galleryFilter === "All") return galleryImages;
 
-    return gallery.filter(
+    return galleryImages.filter(
       (image) => image.category === galleryFilter
     );
   }, [activeSection, gallery, galleryFilter]);
@@ -789,15 +808,22 @@ const CMDashboard = () => {
                     clearMessages();
                     if (section.id === "posters") {
                       const postersCategory = galleryCategories.find(
-                        (category) =>
-                          category.slug === "posters" ||
-                          category.name.toLowerCase() === "posters"
+                        isPostersCategory
                       );
                       setGalleryCategory(
                         postersCategory ? String(postersCategory.id) : ""
                       );
                       setGalleryFilter("Posters");
                     } else if (section.id === "gallery") {
+                      const firstGalleryCategory =
+                        galleryCategories.find(
+                          (category) => !isPostersCategory(category)
+                        );
+                      setGalleryCategory(
+                        firstGalleryCategory
+                          ? String(firstGalleryCategory.id)
+                          : ""
+                      );
                       setGalleryFilter("All");
                     }
                     setActiveSection(section.id);
@@ -1393,14 +1419,19 @@ const CMDashboard = () => {
                             Select Category
                           </option>
 
-                          {galleryCategories.map((category) => (
+                          {galleryCategories
+                            .filter(
+                              (category) =>
+                                !isPostersCategory(category)
+                            )
+                            .map((category) => (
                             <option
                               key={category.id}
                               value={category.id}
                             >
                               {category.name}
                             </option>
-                          ))}
+                            ))}
                         </select>
 
                         {galleryCategories.length === 0 && (
@@ -1533,7 +1564,7 @@ const CMDashboard = () => {
                     </h3>
 
                     <p className="text-xs text-slate-500 mt-1">
-                      {gallery.length} saved images
+                      {filteredGallery.length} saved images
                     </p>
                   </div>
 
@@ -1542,9 +1573,12 @@ const CMDashboard = () => {
                       ? ["Posters"]
                       : [
                           "All",
-                          ...galleryCategories.map(
-                            (category) => category.name
-                          ),
+                          ...galleryCategories
+                            .filter(
+                              (category) =>
+                                !isPostersCategory(category)
+                            )
+                            .map((category) => category.name),
                         ]
                     ).map((category) => (
                       <button
