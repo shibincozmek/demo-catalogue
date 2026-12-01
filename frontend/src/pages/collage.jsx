@@ -205,7 +205,7 @@ export default function EventCollage({
             {activeVideo && (
               <>
                 {activeVideo.description && (
-                  <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-lg bg-black/55 px-3 py-2 text-sm font-semibold text-white backdrop-blur-sm">
+                  <div className="pointer-events-none absolute inset-x-4 bottom-4 text-sm font-bold text-[#f6b943] drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]">
                     {activeVideo.description}
                   </div>
                 )}
