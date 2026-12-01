@@ -7,7 +7,6 @@ import {
   ArrowRight,
   Building2,
   BookOpen,
-  Play,
   ChevronLeft,
   ChevronRight,
   CalendarDays,
@@ -23,12 +22,6 @@ import EventCollage from "./collage";
 import PosterStrip from "./posterstrip";
 
 const API_BASE = "http://127.0.0.1:8000/api";
-
-/* ------------------------------------------------------------------
-   GALLERY CONFIGURATION
------------------------------------------------------------------- */
-
-const VIDEO_AUTOPLAY = true;
 
 /* ------------------------------------------------------------------
    FONTS (display + brush accent). Falls back to Impact / cursive offline.
@@ -474,179 +467,6 @@ function usePrefersReducedMotion() {
   }, []);
 
   return reduced;
-}
-
-/* ------------------------------------------------------------------
-   VIDEO CAROUSEL
------------------------------------------------------------------- */
-
-function VideoShowcase({ videos, collegeName }) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [playing, setPlaying] = useState(VIDEO_AUTOPLAY);
-  const videoRef = useRef(null);
-
-  const activeVideo = videos[activeIndex];
-
-  const goTo = (index) => {
-    const next = (index + videos.length) % videos.length;
-    setActiveIndex(next);
-    setPlaying(true);
-  };
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !activeVideo?.videoUrl) return;
-
-    video.load();
-    if (VIDEO_AUTOPLAY) {
-      const promise = video.play();
-      if (promise?.catch) promise.catch(() => setPlaying(false));
-    }
-  }, [activeIndex, activeVideo?.videoUrl]);
-
-  if (!videos.length) return null;
-
-  return (
-    <section id="videos" className="scroll-mt-24 py-16 sm:py-20 lg:py-28 bg-white">
-      <div className="max-w-7xl mx-auto px-5 lg:px-8">
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-7 mb-8 sm:mb-10">
-          <SectionHeading
-            eyebrow="Watch campus moments"
-            title="Experience it. Don't just read about it."
-            description={`A visual stream of celebrations, student activities, performances, sports and memorable moments from ${collegeName}.`}
-            flush
-          />
-
-          <div className="flex items-center gap-2 self-start lg:self-auto">
-            <button
-              type="button"
-              onClick={() => goTo(activeIndex - 1)}
-              aria-label="Previous video"
-              className="w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-600 flex items-center justify-center hover:bg-[#0f766e] hover:border-[#0f766e] hover:text-white transition"
-            >
-              <ChevronLeft size={19} />
-            </button>
-            <button
-              type="button"
-              onClick={() => goTo(activeIndex + 1)}
-              aria-label="Next video"
-              className="w-11 h-11 rounded-full border border-slate-200 bg-white text-slate-600 flex items-center justify-center hover:bg-[#0f766e] hover:border-[#0f766e] hover:text-white transition"
-            >
-              <ChevronRight size={19} />
-            </button>
-          </div>
-        </div>
-
-        <div className="relative overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_20px_50px_rgba(15,23,42,0.12)]">
-          <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.65fr)] min-h-[430px]">
-            <div className="relative min-h-[320px] lg:min-h-[560px] bg-slate-100">
-              {activeVideo.videoUrl ? (
-                <video
-                  ref={videoRef}
-                  key={activeVideo.id}
-                  src={activeVideo.videoUrl}
-                  poster={activeVideo.poster || undefined}
-                  controls
-                  muted
-                  playsInline
-                  preload="metadata"
-                  autoPlay={VIDEO_AUTOPLAY}
-                  onPlay={() => setPlaying(true)}
-                  onPause={() => setPlaying(false)}
-                  onEnded={() => goTo(activeIndex + 1)}
-                  className="absolute inset-0 w-full h-full object-contain bg-slate-100"
-                />
-              ) : activeVideo.poster ? (
-                <img
-                  src={activeVideo.poster}
-                  alt={activeVideo.title}
-                  className="absolute inset-0 w-full h-full object-cover"
-                />
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center text-slate-500">
-                  Video unavailable
-                </div>
-              )}
-
-              <div className="pointer-events-none absolute left-5 top-5 flex items-center gap-2 rounded-full bg-white/90 backdrop-blur-md px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-700">
-                <span className="w-2 h-2 rounded-full bg-[#0f766e] animate-pulse" />
-                Campus Video {activeIndex + 1}/{videos.length}
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-between p-6 sm:p-8 lg:p-9 text-slate-900 bg-[linear-gradient(160deg,#ffffff_0%,#fff7fb_70%,#f8fafc_100%)]">
-              <div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-600">
-                  <Play size={12} fill="currentColor" />
-                  Now showing
-                </div>
-
-                <h3 className="mt-6 font-display uppercase text-3xl sm:text-4xl leading-tight">
-                  {activeVideo.title}
-                </h3>
-
-                {activeVideo.description && (
-                  <p className="mt-4 text-sm leading-7 text-slate-600">
-                    {activeVideo.description}
-                  </p>
-                )}
-              </div>
-
-              <div className="mt-8">
-                <div className="flex gap-2 mb-5">
-                  {videos.map((video, index) => (
-                    <button
-                      key={video.id || index}
-                      type="button"
-                      aria-label={`Play ${video.title}`}
-                      onClick={() => goTo(index)}
-                      className={`h-1.5 rounded-full transition-all ${
-                        index === activeIndex
-                          ? "w-10 bg-[#0f766e]"
-                          : "w-5 bg-slate-300 hover:bg-slate-400"
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>{playing ? "Playing automatically" : "Paused"}</span>
-                  <span>Next video follows automatically</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">
-          {videos.slice(0, 6).map((video, index) => (
-            <button
-              type="button"
-              key={video.id || index}
-              onClick={() => goTo(index)}
-              className={`group relative aspect-video overflow-hidden rounded-xl border-2 transition ${
-                index === activeIndex ? "border-[#0f766e]" : "border-transparent"
-              }`}
-            >
-              {video.poster ? (
-                <img
-                  src={video.poster}
-                  alt=""
-                  className="w-full h-full object-cover transition duration-500 group-hover:scale-105"
-                />
-              ) : (
-                <div className="w-full h-full bg-slate-200" />
-              )}
-              <span className="absolute inset-0 bg-black/35 group-hover:bg-black/10 transition" />
-              <span className="absolute left-2 bottom-2 w-7 h-7 rounded-full bg-white/90 text-[#0f766e] flex items-center justify-center">
-                <Play size={11} fill="currentColor" />
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
 }
 
 /* ------------------------------------------------------------------
@@ -1254,7 +1074,6 @@ export default function CollegePage() {
     courses.length > 0 && { id: "courses", label: "Courses" },
     achievements.length > 0 && { id: "achievements", label: "Achievements" },
     events.length > 0 && { id: "events", label: "Events" },
-    videos.length > 0 && { id: "videos", label: "Videos" },
     { id: "gallery", label: "Gallery" },
   ].filter(Boolean);
 
@@ -1499,14 +1318,6 @@ export default function CollegePage() {
           past={pastEvents}
           collegeName={college.name}
         />
-      )}
-
-      {/* ==========================================================
-          VIDEOS
-      ========================================================== */}
-
-      {videos.length > 0 && (
-        <VideoShowcase videos={videos} collegeName={college.name} />
       )}
 
       {/* ==========================================================
