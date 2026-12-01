@@ -1203,6 +1203,10 @@ export default function CollegePage() {
         className="scroll-mt-20 bg-white py-10 sm:py-14 lg:py-16"
       >
         <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-5 lg:px-6">
+          <h2 className="mb-6 font-sans text-5xl font-extrabold leading-none tracking-tight text-[#0b2e63] sm:text-6xl lg:text-7xl">
+            Moments That <span className="text-[#83b918]">Matter</span>
+          </h2>
+
           <div
             className="mb-5 flex flex-wrap items-center gap-2"
             aria-label="Filter gallery by category"
