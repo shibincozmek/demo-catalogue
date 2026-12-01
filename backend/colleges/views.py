@@ -85,6 +85,7 @@ def college_data(request, college):
         "hero_background_image": hero_background_image,
         "location": college.location,
         "about": college.about,
+        "enquiry_url": college.enquiry_url,
         "public_url": college.public_url_path,
     }
 

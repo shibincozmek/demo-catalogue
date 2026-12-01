@@ -36,6 +36,8 @@ class College(models.Model):
         blank=True
     )
 
+    enquiry_url = models.URLField(blank=True)
+
     is_active = models.BooleanField(default=True)
 
     created_at = models.DateTimeField(auto_now_add=True)

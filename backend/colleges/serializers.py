@@ -153,6 +153,7 @@ class CollegeUpdateSerializer(serializers.ModelSerializer):
 
         fields = [
             "about",
+            "enquiry_url",
             "hero_background_image",
         ]
 
@@ -190,6 +191,7 @@ class PublicCollegeSerializer(serializers.ModelSerializer):
             "hero_background_image",
             "location",
             "about",
+            "enquiry_url",
             "public_url",
             "achievements",
             "courses",

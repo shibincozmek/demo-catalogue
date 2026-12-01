@@ -1253,18 +1253,22 @@ export default function CollegePage() {
             This is <span className="text-[#f6b943]/80">your college</span>.
           </p>
 
-          <a
-            href="#gallery"
-            className="group inline-flex items-center gap-2 rounded-full bg-[#f6b943] px-6 py-3 text-sm font-bold text-slate-950 transition hover:bg-[#f3aa21]"
-          >
-            Enqure course
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/10">
-              <ArrowRight
-                size={15}
-                className="transition-transform duration-300 group-hover:translate-x-0.5"
-              />
-            </span>
-          </a>
+          {college.enquiry_url && (
+            <a
+              href={college.enquiry_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-2 rounded-full bg-[#f6b943] px-6 py-3 text-sm font-bold text-slate-950 transition hover:bg-[#f3aa21]"
+            >
+              Enquire course
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/10">
+                <ArrowRight
+                  size={15}
+                  className="transition-transform duration-300 group-hover:translate-x-0.5"
+                />
+              </span>
+            </a>
+          )}
         </div>
       </section>
 

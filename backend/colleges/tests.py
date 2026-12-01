@@ -239,3 +239,40 @@ class CollegeFooterApiTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("footer_description", response.json()["footer"])
+
+
+class CollegeEnquiryLinkApiTests(TestCase):
+    client_class = APIClient
+
+    def test_manager_can_set_public_course_enquiry_link(self):
+        user_model = get_user_model()
+        college = College.objects.create(name="Enquiry Link College")
+        user = user_model.objects.create_user(
+            username="enquiry-manager",
+            password="password",
+        )
+        CollegeManager.objects.create(user=user, college=college)
+        token = Token.objects.create(user=user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+        enquiry_url = "https://apply.example.edu/courses"
+        update_response = self.client.patch(
+            "/api/cm/college/",
+            {"enquiry_url": enquiry_url},
+            format="multipart",
+        )
+
+        self.assertEqual(update_response.status_code, 200)
+        self.assertEqual(
+            update_response.json()["college"]["enquiry_url"],
+            enquiry_url,
+        )
+
+        public_response = self.client.get(
+            f"/api/public/colleges/{college.slug}/"
+        )
+        self.assertEqual(public_response.status_code, 200)
+        self.assertEqual(
+            public_response.json()["enquiry_url"],
+            enquiry_url,
+        )

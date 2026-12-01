@@ -66,6 +66,7 @@ const CMDashboard = () => {
 
   // ABOUT
   const [about, setAbout] = useState("");
+  const [enquiryUrl, setEnquiryUrl] = useState("");
 
   // HERO BACKGROUND IMAGE
   const [heroImage, setHeroImage] = useState(null);
@@ -131,6 +132,7 @@ const CMDashboard = () => {
         setProfile(profileData);
 
         setAbout(profileData.college?.about || "");
+        setEnquiryUrl(profileData.college?.enquiry_url || "");
 
         // Load current hero background image
         setHeroPreview(
@@ -272,6 +274,7 @@ const CMDashboard = () => {
       const formData = new FormData();
 
       formData.append("about", about);
+      formData.append("enquiry_url", enquiryUrl.trim());
 
       if (heroImage) {
         formData.append(
@@ -999,6 +1002,23 @@ const CMDashboard = () => {
 
                   <p className="text-xs text-slate-400 mt-2">
                     This content will appear in the About section of your public college website.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Course Enquiry Link
+                  </label>
+                  <input
+                    type="url"
+                    value={enquiryUrl}
+                    onChange={(e) => setEnquiryUrl(e.target.value)}
+                    maxLength={200}
+                    placeholder="https://college.edu/admissions"
+                    className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#2D59B2] focus:ring-4 focus:ring-blue-50"
+                  />
+                  <p className="mt-2 text-xs text-slate-400">
+                    The hero's “Enquire course” button will open this website in a new tab.
                   </p>
                 </div>
 
