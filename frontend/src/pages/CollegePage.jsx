@@ -1309,7 +1309,7 @@ export default function CollegePage() {
         id="gallery"
         className="scroll-mt-20 bg-white py-10 sm:py-14 lg:py-16"
       >
-        <div className="max-w-7xl mx-auto px-5 lg:px-8">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-5 lg:px-6">
           <EventCollage
             images={gallery
               .filter((item) => item.categorySlug !== "posters")
@@ -1411,7 +1411,7 @@ export default function CollegePage() {
         className="border-t border-slate-200 bg-white text-slate-800"
       >
         <div className="max-w-7xl mx-auto px-5 py-9 lg:px-8 lg:py-11">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-10">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
             {/* ====================================================
                 LEFT: LOGO, TAGLINE, SOCIAL
             ==================================================== */}
@@ -1462,8 +1462,8 @@ export default function CollegePage() {
                 RIGHT: FIND US + EXPLORE
             ==================================================== */}
 
-            <div className="grid gap-8 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-14">
-              <div>
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
+              <div className="min-w-0 max-w-md">
                 <h3 className="font-display uppercase text-2xl text-[#0f766e]">
                   Find us
                 </h3>
@@ -1558,7 +1558,7 @@ export default function CollegePage() {
                 </div>
               </div>
 
-              <nav aria-label="Footer navigation">
+              <nav aria-label="Footer navigation" className="shrink-0">
                 <h3 className="font-display uppercase text-2xl text-[#0f766e]">
                   Explore
                 </h3>
