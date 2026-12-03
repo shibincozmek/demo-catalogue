@@ -22,6 +22,7 @@ import {
 import { collegeDemoData } from "../data/collegeData";
 import EventCollage from "./collage";
 import PosterStrip from "./posterstrip";
+import AdmissionBanner from "./cta";
 
 const API_BASE = "http://127.0.0.1:8000/api";
 
@@ -1358,6 +1359,12 @@ export default function CollegePage() {
         id="footer"
         className="border-t border-slate-200 bg-white text-slate-800"
       >
+        <AdmissionBanner
+          year={year}
+          title="Start Your Journey With Us"
+          href={college.enquiry_url || undefined}
+        />
+
         <div className="max-w-7xl mx-auto px-5 py-9 lg:px-8 lg:py-11">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
             {/* ====================================================
