@@ -1,5 +1,5 @@
 
-const API_BASE = "http://127.0.0.1:8000/api";
+const API_BASE = "/api";
 
 export const apiRequest = async (endpoint, options = {}) => {
   const token = localStorage.getItem("cm_token");

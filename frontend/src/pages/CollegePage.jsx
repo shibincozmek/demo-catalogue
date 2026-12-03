@@ -24,7 +24,7 @@ import EventCollage from "./collage";
 import PosterStrip from "./posterstrip";
 import AdmissionBanner from "./cta";
 
-const API_BASE = "http://127.0.0.1:8000/api";
+const API_BASE = "/api";
 
 /* ------------------------------------------------------------------
    FONTS (display + brush accent). Falls back to Impact / cursive offline.

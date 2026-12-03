@@ -1,0 +1,150 @@
+SECURITY UPDATE: FRONTEND AND BACKEND PROXY
+============================================
+
+Purpose
+-------
+This document records the current frontend proxy setup, the backend
+configuration, and what is still required for production deployment.
+
+Frontend changes
+----------------
+- Frontend API calls use the relative path /api instead of embedding
+  http://127.0.0.1:8000 in the JavaScript bundle.
+- College-page API requests and manager API requests go through that path.
+- Vite development and preview servers listen on port 5173 and proxy /api
+  requests to the local Django server at 127.0.0.1:8000.
+- Vite also proxies /media so college images and videos are served through
+  the frontend origin during local development and preview.
+- The proxy preserves the original Host header. Django-generated media URLs
+  therefore use the frontend host in the local setup.
+- Production source maps are disabled and the JavaScript bundle is minified.
+
+Backend changes and current behavior
+------------------------------------
+- Django settings read DJANGO_SECRET_KEY, DJANGO_DEBUG,
+  DJANGO_ALLOWED_HOSTS, and CORS_ALLOWED_ORIGINS from environment variables.
+- Local defaults are used when these environment variables are not set.
+  DJANGO_DEBUG defaults to True locally so Django can serve uploaded media
+  during development.
+- Django serves /media files from its development URL configuration only
+  while DEBUG is True.
+- The public college list and detail APIs are still anonymous/public APIs.
+  The detail API returns the public page data for the requested college;
+  the list API returns active colleges. No proxy change makes this data
+  private.
+
+What a proxy does and does not hide
+-----------------------------------
+- A proxy forwards browser requests through the website origin to the
+  backend. In this local setup the browser uses localhost:5173, while Vite
+  forwards requests internally to 127.0.0.1:8000.
+- This removes the backend host and port from the frontend JavaScript and
+  browser-facing API URLs.
+- It does NOT hide the /api request path or response data from browser
+  Developer Tools. Data used to render a public page is available to its
+  visitors. Do not return secrets or private information from public APIs.
+- Requiring authentication for public college data would prevent
+  unauthenticated visitors from loading those pages unless the application
+  is redesigned to fetch/render the data server-side.
+
+Production reverse proxy
+------------------------
+- The Vite proxy configuration applies to Vite development and preview
+  servers. It is not a production reverse proxy for a deployed static
+  frontend.
+- In production, configure the web server or hosting platform (for example
+  Nginx, Caddy, or a managed load balancer) to serve the frontend and forward
+  /api and /media to the backend under the same public origin.
+- The production proxy should forward the original Host and HTTPS scheme.
+  Configure Django's ALLOWED_HOSTS for the public hostname and configure
+  trusted proxy/HTTPS settings for the hosting environment.
+- Serve uploaded media using the production web server or media storage
+  where appropriate; do not rely on Django's development media serving.
+- Set DJANGO_DEBUG=False and provide a strong, private DJANGO_SECRET_KEY in
+  production. Set DJANGO_ALLOWED_HOSTS and CORS_ALLOWED_ORIGINS to the
+  actual deployment values. Never deploy with the local fallback secret.
+- The current repository contains the local Vite proxy configuration; a
+  production reverse-proxy configuration has not been added or deployed.
+
+Security measures implemented in this project
+---------------------------------------------
+- Clickjacking protection: Django's XFrameOptionsMiddleware is enabled.
+  The API response was verified to include X-Frame-Options: DENY, which
+  prevents the site from being embedded in a frame.
+- Response headers were verified to include X-Content-Type-Options:
+  nosniff and Referrer-Policy: same-origin.
+- Manager API endpoints use token authentication and require an
+  authenticated user. Public college list/detail endpoints and the login
+  endpoint intentionally allow unauthenticated access.
+- Frontend API calls use /api, and local Vite dev/preview proxy /api and
+  /media. This removes the backend host and port from browser-facing URLs;
+  it does not hide the request path or response data.
+- The production build has source maps disabled, uses minification, removes
+  comments, and drops console/debugger statements. This makes source less
+  readable but does not make client-side code secret.
+- The unused @vitejs/devtools, @vitejs/devtools-rolldown, and
+  @vitejs/devtools-vite development dependencies were removed.
+- No new security package was installed for these changes. The existing
+  Terser minifier is configured by Vite.
+- Django secret, debug, allowed-host, and CORS settings read environment
+  variables. Local defaults are still present: DEBUG defaults to True and
+  the secret key has a demo fallback. These are development defaults, not
+  production-safe values; production must override them.
+- Public college APIs remain accessible without login and return public
+  page data. The proxy does not make those responses private.
+
+Not implemented by these changes
+--------------------------------
+- No production reverse proxy has been configured. Vite proxy settings
+  apply only to local development and preview.
+- The local DEBUG default has not been changed to False. Set
+  DJANGO_DEBUG=False in production and configure the production media host.
+- No new authentication layer was added to the public college APIs. Making
+  them private would stop unauthenticated public pages from loading data.
+- Minification, disabled source maps, and proxying do not prevent visitors
+  from inspecting browser code, requests, or data rendered on public pages.
+
+Steps for a new frontend/backend project
+----------------------------------------
+1. Decide how the browser should reach the backend:
+
+   Option A - direct API host:
+   - Add the backend's public HTTPS API base URL to the frontend environment,
+     for example VITE_API_BASE_URL=https://api.example.com/api.
+   - Read it in frontend code using import.meta.env.VITE_API_BASE_URL.
+   - Configure backend CORS to allow the exact frontend origin, and configure
+     backend allowed hosts for its hostname.
+   - Remember that VITE_ variables are included in browser code. Never put
+     passwords, tokens, private keys, or other secrets in frontend env vars.
+   - Do not use 127.0.0.1 as a hosted backend URL; in a visitor's browser it
+     points to that visitor's own computer.
+
+   Option B - same-origin reverse proxy:
+   - Make frontend API calls use a relative base such as /api.
+   - For local Vite development, configure server.proxy to forward /api to
+     the local backend. Configure preview.proxy too if preview testing is
+     needed.
+   - For production, configure the actual web server/hosting platform to
+     serve the frontend and forward /api to the backend under the same
+     public origin. Vite's proxy settings do not configure production.
+   - If uploaded files are requested by the browser, route /media through
+     the production server or use a properly configured media host.
+   - Forward the original Host and HTTPS scheme to the backend. Configure
+     trusted proxy and HTTPS settings according to the framework and host.
+
+2. Configure backend production settings:
+   - Load a strong secret key from a server-side environment variable.
+   - Set debug mode off, set allowed hosts to the actual backend/public
+     hostnames, and set CORS origins only when cross-origin requests are used.
+   - Keep development media serving disabled in production; use the web
+     server or object storage for uploaded files.
+   - Require authentication and authorization on private/read-write APIs.
+     Return only necessary public fields from anonymous endpoints.
+
+3. Build and verify:
+   - Build the frontend for production and deploy the build output.
+   - Verify the browser calls the intended public origin, API routes return
+     only permitted data, media loads correctly, and unauthorized requests
+     are rejected.
+   - Confirm no production source maps, secrets, or backend-only credentials
+     are included in the frontend build.
