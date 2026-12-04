@@ -69,7 +69,7 @@ class College(models.Model):
 
     @property
     def public_url_path(self):
-        return f"/college/{self.slug}"
+        return f"/{self.slug}"
 
     def __str__(self):
         return self.name

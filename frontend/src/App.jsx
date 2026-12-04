@@ -4,6 +4,7 @@ import {
   Routes,
   Route,
   Navigate,
+  useParams,
 } from "react-router-dom";
 
 import CMLogin from "../src/pages/CMLogin";
@@ -25,6 +26,11 @@ function GalleryManager() {
   return <div className="p-8">Gallery Manager</div>;
 }
 
+function LegacyCollegeRedirect() {
+  const { slug } = useParams();
+  return <Navigate to={`/${slug}`} replace />;
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -32,8 +38,12 @@ function App() {
 
         {/* PUBLIC COLLEGE WEBSITE */}
         <Route
-          path="/college/:slug"
+          path="/:slug"
           element={<CollegePage />}
+        />
+        <Route
+          path="/college/:slug"
+          element={<LegacyCollegeRedirect />}
         />
 
         {/* CM LOGIN */}

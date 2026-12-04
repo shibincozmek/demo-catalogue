@@ -884,7 +884,7 @@ const CMDashboard = () => {
 
           <div className="flex items-center gap-3">
             <a
-              href={`/college/${college.slug}`}
+              href={`/${college.slug}`}
               target="_blank"
               rel="noreferrer"
               className="hidden sm:flex items-center gap-2 text-sm font-medium text-[#2D59B2] hover:underline"

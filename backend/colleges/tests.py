@@ -371,6 +371,10 @@ class CollegeEnquiryLinkApiTests(TestCase):
         )
         self.assertEqual(public_response.status_code, 200)
         self.assertEqual(
+            public_response.json()["public_url"],
+            f"/{college.slug}",
+        )
+        self.assertEqual(
             public_response.json()["enquiry_url"],
             enquiry_url,
         )
